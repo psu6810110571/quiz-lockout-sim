@@ -3,25 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c0e11" />
-  <title>QL-4P // 4-Player Quiz Lockout Hardware Workbench (240-228)</title>
+  <meta name="theme-color" content="#070709" />
+  <title>Quiz Lockout Studio — 4-Player First-Responder System (240-228)</title>
+
+  <!-- Typography: Space Grotesk + Inter + JetBrains Mono + IBM Plex Sans Thai -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Real Libraries: GSAP, Tone.js, Lucide Icons, Three.js (ES Module Import Map) -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.0.4/build/Tone.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
   <style>
     :root {
-      --chassis-bg: #0c0e11;
-      --panel-bg: #14171c;
-      --panel-top: #1a1e25;
-      --recess: #090b0e;
-      --bezel: #242933;
-      --hairline: rgba(255, 255, 255, 0.08);
-      --hairline-hi: rgba(255, 255, 255, 0.16);
-      --silkscreen: #9ca3af;
-      --silkscreen-dim: #5b6370;
-      --text: #eceff4;
-      --copper-off: #2c3440;
-      --copper-hi: #34d399;
-      --copper-pulse: #38bdf8;
-      --copper-lock: #f43f5e;
-      --amber: #f59e0b;
+      --bg: #070709;
+      --surface: rgba(18, 18, 22, 0.72);
+      --surface-solid: #111114;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.18);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --dim: #58585e;
 
       --p1: #ff3b30;
       --p1-rgb: 255, 59, 48;
@@ -32,8 +44,9 @@
       --p4: #ff9f0a;
       --p4-rgb: 255, 159, 10;
 
-      --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
-      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      --font-display: "Space Grotesk", "IBM Plex Sans Thai", system-ui, sans-serif;
+      --font-sans: "Inter", "IBM Plex Sans Thai", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
     }
 
     *, *::before, *::after {
@@ -42,916 +55,108 @@
       padding: 0;
     }
 
-    html {
-      font-size: 16px;
-      -webkit-text-size-adjust: 100%;
-    }
-
-    body {
-      min-height: 100dvh;
-      font-family: var(--sans);
-      color: var(--text);
-      background-color: var(--chassis-bg);
-      /* Subtle engineering dot-grid + brushed steel sheen */
-      background-image:
-        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(180deg, #111419 0%, #0a0c0f 100%);
-      background-size: 20px 20px, 100% 100%;
-      padding: 10px 10px 28px;
-      line-height: 1.4;
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-
-    /* Main Rackmount Chassis */
-    .bench {
+    html, body {
+      height: 100%;
       width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .rack-unit {
-      position: relative;
-      background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bg) 100%);
-      border: 1px solid var(--hairline-hi);
-      border-top-color: rgba(255, 255, 255, 0.22);
-      border-radius: 10px;
-      padding: 14px;
-      box-shadow:
-        0 14px 32px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-
-    /* Subtle physical screw studs on corners */
-    .rack-unit::before,
-    .rack-unit::after {
-      content: "";
-      position: absolute;
-      top: 9px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #525a66, #1d2128 70%);
-      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.12);
-      pointer-events: none;
-    }
-    .rack-unit::before { left: 9px; }
-    .rack-unit::after { right: 9px; }
-
-    /* ================= Top Instrument Nameplate & Toolbar ================= */
-    .nameplate {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-top: 2px;
-    }
-
-    .nameplate-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 0 12px;
-    }
-
-    .model-badge {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .model-code {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      color: #0b0d10;
-      background: linear-gradient(180deg, #f59e0b, #d97706);
-      padding: 3px 8px;
-      border-radius: 4px;
-      box-shadow: 0 1px 4px rgba(245, 158, 11, 0.35);
-    }
-
-    .unit-title {
-      font-size: clamp(0.95rem, 3.2vw, 1.24rem);
-      font-weight: 800;
-      letter-spacing: -0.015em;
-      color: #f8fafc;
-    }
-
-    .unit-sub {
-      width: 100%;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--silkscreen);
-      letter-spacing: 0.04em;
-      margin-top: -2px;
-    }
-
-    .toolbar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .t-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 34px;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--hairline-hi);
-      border-bottom: 2px solid #050608;
-      background: linear-gradient(180deg, #242a34, #181c23);
-      color: #e2e8f0;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      transition: filter 0.12s ease, transform 0.06s ease, border-color 0.15s ease;
-    }
-
-    .t-btn:hover { filter: brightness(1.16); }
-    .t-btn:active { transform: translateY(1px); }
-
-    .t-btn.active-mode {
-      border-color: rgba(245, 158, 11, 0.75);
-      color: #fde68a;
-      background: linear-gradient(180deg, #332713, #21190c);
-    }
-
-    .t-btn.demo-running {
-      border-color: rgba(56, 189, 248, 0.85);
-      color: #bae6fd;
-      background: linear-gradient(180deg, #123045, #0c1f2e);
-      animation: pulseBorder 1.1s infinite;
-    }
-
-    .t-btn.muted {
-      color: #6b7280;
-      border-color: var(--hairline);
-    }
-
-    .t-btn svg {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-    }
-
-    /* ================= Recessed OLED Instrument Screen ================= */
-    .oled-bezel {
-      background: #050709;
-      border: 2px solid #262c36;
-      border-radius: 8px;
-      padding: 12px 14px;
-      position: relative;
       overflow: hidden;
-      box-shadow:
-        inset 0 4px 18px rgba(0, 0, 0, 0.95),
-        0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    /* Crisp scanline & glass reflection */
-    .oled-bezel::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(255, 255, 255, 0.018) 0px,
-        rgba(255, 255, 255, 0.018) 1px,
-        transparent 1px,
-        transparent 3px
-      );
-      pointer-events: none;
-    }
-
-    .oled-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      position: relative;
-      z-index: 1;
-    }
-
-    .oled-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: #64748b;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .oled-main {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .oled-status {
-      font-family: var(--mono);
-      font-size: clamp(1rem, 3.8vw, 1.48rem);
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      transition: color 0.15s ease, text-shadow 0.15s ease;
-    }
-
-    .oled-status .led-pip {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .oled-bezel.state-ready .oled-status {
-      color: #4ade80;
-      text-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
-    }
-    .oled-bezel.state-ready .led-pip {
-      background: #4ade80;
-      box-shadow: 0 0 10px #4ade80;
-    }
-
-    .oled-bezel.state-locked .oled-status {
-      color: #ff5757;
-      text-shadow: 0 0 16px rgba(255, 87, 87, 0.65);
-    }
-    .oled-bezel.state-locked .led-pip {
-      background: #ff453a;
-      box-shadow: 0 0 12px #ff453a;
-      animation: blinkFast 0.5s infinite;
-    }
-
-    .oled-bezel.state-reset .oled-status {
-      color: #38bdf8;
-      text-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
-    }
-    .oled-bezel.state-reset .led-pip {
-      background: #38bdf8;
-      box-shadow: 0 0 10px #38bdf8;
-    }
-
-    .oled-bezel.state-countdown .oled-status {
-      color: #fbbf24;
-      text-shadow: 0 0 16px rgba(251, 191, 36, 0.65);
-    }
-    .oled-bezel.state-countdown .led-pip {
-      background: #fbbf24;
-      box-shadow: 0 0 10px #fbbf24;
-    }
-
-    .oled-metric {
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #94a3b8;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      padding: 4px 10px;
-      border-radius: 5px;
-      white-space: nowrap;
-    }
-
-    .oled-metric.highlight {
-      color: #fde68a;
-      border-color: rgba(251, 191, 36, 0.45);
-      background: rgba(251, 191, 36, 0.08);
-    }
-
-    .oled-subline {
-      font-family: var(--mono);
-      font-size: 0.76rem;
-      color: #7c8798;
-      min-height: 1.25em;
-      transition: color 0.14s ease;
-    }
-
-    .oled-subline.blocked {
-      color: #fbbf24;
-      text-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
-      animation: jitterX 0.25s ease;
-    }
-
-    .oled-subline.winner {
-      color: #86efac;
-    }
-
-    /* ================= Section Silkscreen Labels ================= */
-    .silk-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-      padding: 0 10px;
-    }
-
-    .silk-title {
-      font-family: var(--mono);
-      font-size: 0.73rem;
-      font-weight: 800;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      color: var(--silkscreen);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .silk-title .tag-line {
-      width: 14px;
-      height: 2px;
-      background: var(--amber);
-    }
-
-    .silk-right {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--silkscreen-dim);
-    }
-
-    .kbd {
-      display: inline-block;
-      padding: 1px 5px;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: #d1d5db;
-      background: #0d1015;
-      border: 1px solid #353c48;
-      border-bottom-width: 2px;
-      border-radius: 4px;
-    }
-
-    /* ================= Physical LED Bay & Buzzer Housing ================= */
-    .hardware-bay {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .led-rail {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      background: var(--recess);
-      border: 1px solid var(--hairline);
-      border-radius: 8px;
-      padding: 14px 8px 12px;
-      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.85);
-    }
-
-    .led-slot {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 4px;
-      border-radius: 6px;
-      transition: background 0.18s ease;
-    }
-
-    .led-slot.on {
-      background: radial-gradient(circle at 50% 34%, rgba(var(--rgb), 0.22), transparent 72%);
-    }
-
-    /* Realistic Chrome LED Panel Mount Holder */
-    .led-collar {
-      width: clamp(46px, 12.5vw, 66px);
-      height: clamp(46px, 12.5vw, 66px);
-      border-radius: 50%;
-      padding: 6px;
-      background: conic-gradient(
-        from 140deg,
-        #525866 0deg,
-        #232730 90deg,
-        #687080 180deg,
-        #1b1e25 270deg,
-        #525866 360deg
-      );
-      box-shadow:
-        0 4px 10px rgba(0, 0, 0, 0.85),
-        inset 0 1px 2px rgba(255, 255, 255, 0.35);
-      display: grid;
-      place-items: center;
-    }
-
-    .led-well {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: #06080b;
-      padding: 3px;
-      display: grid;
-      place-items: center;
-      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.95);
-    }
-
-    .led-lens {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      position: relative;
-      background: radial-gradient(circle at 36% 30%, var(--off-hi), var(--off-lo) 74%);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      transition: background 0.1s ease, box-shadow 0.14s ease, transform 0.1s ease;
-    }
-
-    /* Glass specular arc */
-    .led-lens::after {
-      content: "";
-      position: absolute;
-      top: 15%;
-      left: 20%;
-      width: 34%;
-      height: 20%;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.25);
-      transform: rotate(-28deg);
-    }
-
-    .led-slot.on .led-lens {
-      background: radial-gradient(circle at 38% 34%, #ffffff 0%, var(--color) 42%, var(--deep) 100%);
-      box-shadow:
-        0 0 10px var(--color),
-        0 0 26px rgba(var(--rgb), 0.9),
-        0 0 54px rgba(var(--rgb), 0.65),
-        inset 0 0 10px rgba(255, 255, 255, 0.85);
-      transform: scale(1.03);
-    }
-
-    .led-slot.on .led-lens::after {
-      background: rgba(255, 255, 255, 0.85);
-    }
-
-    .ch-0 { --color: var(--p1); --rgb: var(--p1-rgb); --deep: #991b1b; --off-hi: #4f1717; --off-lo: #1d0707; }
-    .ch-1 { --color: var(--p2); --rgb: var(--p2-rgb); --deep: #a16207; --off-hi: #4d4110; --off-lo: #1d1805; }
-    .ch-2 { --color: var(--p3); --rgb: var(--p3-rgb); --deep: #15803d; --off-hi: #144622; --off-lo: #071b0d; }
-    .ch-3 { --color: var(--p4); --rgb: var(--p4-rgb); --deep: #c2410c; --off-hi: #52290e; --off-lo: #1f0e04; }
-
-    .led-meta {
-      text-align: center;
-      font-family: var(--mono);
-    }
-
-    .led-meta .ch-name {
-      font-size: clamp(0.74rem, 2.3vw, 0.86rem);
-      font-weight: 800;
-      color: #e5e7eb;
-    }
-
-    .led-meta .ch-sub {
-      font-size: 0.66rem;
-      color: var(--silkscreen-dim);
-      margin-top: 1px;
-    }
-
-    .led-slot.on .ch-sub {
-      color: var(--color);
-      font-weight: 700;
-    }
-
-    /* Physical Piezo Buzzer Cylinder */
-    .buzzer-housing {
-      background: var(--recess);
-      border: 1px solid var(--hairline);
-      border-radius: 8px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.85);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .buzzer-housing.active {
-      border-color: rgba(244, 63, 94, 0.72);
-      box-shadow:
-        inset 0 4px 14px rgba(0, 0, 0, 0.85),
-        0 0 24px rgba(244, 63, 94, 0.25);
-    }
-
-    .piezo-drum {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #2a303c, #0f1217 75%);
-      border: 2px solid #353c48;
-      display: grid;
-      place-items: center;
-      position: relative;
-      flex-shrink: 0;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
-    }
-
-    .piezo-hole {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: radial-gradient(circle at center, #030405 40%, #d4af37 42%, #8a6d1c 80%, #1a1e24 100%);
-      border: 1px solid #000;
-    }
-
-    /* Animated acoustic ripple rings around piezo */
-    .piezo-ring {
-      position: absolute;
-      inset: -4px;
-      border-radius: 50%;
-      border: 2px solid rgba(244, 63, 94, 0);
-      pointer-events: none;
-    }
-
-    .buzzer-housing.active .piezo-drum {
-      border-color: #fb7185;
-      animation: buzzVibrate 0.12s infinite linear;
-    }
-
-    .buzzer-housing.active .piezo-ring.r1 {
-      animation: acousticWave 0.75s infinite ease-out;
-    }
-    .buzzer-housing.active .piezo-ring.r2 {
-      animation: acousticWave 0.75s 0.35s infinite ease-out;
-    }
-
-    .buzzer-meta {
-      flex: 1;
-      min-width: 0;
-      font-family: var(--mono);
-    }
-
-    .buzzer-meta strong {
-      display: block;
-      font-size: 0.82rem;
-      letter-spacing: 0.08em;
-      color: #e5e7eb;
-    }
-
-    .buzzer-meta small {
-      display: block;
-      font-size: 0.68rem;
-      color: var(--silkscreen-dim);
-      margin-top: 2px;
-    }
-
-    .buzzer-readout {
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 4px;
-      background: #171b22;
-      border: 1px solid #2b313d;
-      color: #6b7280;
-      white-space: nowrap;
-    }
-
-    .buzzer-housing.active .buzzer-readout {
-      background: rgba(244, 63, 94, 0.2);
-      border-color: rgba(251, 113, 133, 0.7);
-      color: #fecdd3;
-    }
-
-    /* ================= Physical Arcade Push-Button Deck ================= */
-    .deck-controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .player-switches {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .arcade-btn {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      min-height: 76px;
-      padding: 12px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-top-color: rgba(255, 255, 255, 0.28);
-      border-bottom: 5px solid var(--cap-shadow);
-      background: linear-gradient(180deg, var(--cap-hi) 0%, var(--cap-lo) 100%);
-      color: #ffffff;
-      font-family: var(--sans);
-      cursor: pointer;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
-      box-shadow:
-        0 8px 16px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
-      transition: transform 0.05s ease, border-bottom-width 0.05s ease, box-shadow 0.08s ease, filter 0.1s ease;
     }
 
-    .arcade-btn:hover { filter: brightness(1.08); }
-
-    .arcade-btn:active,
-    .arcade-btn.pressed {
-      transform: translateY(4px);
-      border-bottom-width: 1px;
-      box-shadow:
-        0 1px 4px rgba(0, 0, 0, 0.8),
-        0 0 22px var(--cap-glow),
-        inset 0 2px 6px rgba(0, 0, 0, 0.35);
-    }
-
-    .arcade-btn .sw-id {
-      font-family: var(--mono);
-      font-size: 1.15rem;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-    }
-
-    .arcade-btn .sw-pin {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      font-weight: 700;
-      opacity: 0.9;
-      background: rgba(0, 0, 0, 0.28);
-      padding: 2px 7px;
-      border-radius: 4px;
-    }
-
-    .sw-p1 { --cap-hi: #dc2626; --cap-lo: #991b1b; --cap-shadow: #450a0a; --cap-glow: rgba(255, 59, 48, 0.6); }
-    .sw-p2 { --cap-hi: #eab308; --cap-lo: #a16207; --cap-shadow: #422006; --cap-glow: rgba(255, 214, 10, 0.6); color: #181305; }
-    .sw-p2 .sw-id { text-shadow: none; }
-    .sw-p2 .sw-pin { background: rgba(0, 0, 0, 0.16); color: #1c1504; }
-    .sw-p3 { --cap-hi: #16a34a; --cap-lo: #15803d; --cap-shadow: #052e16; --cap-glow: rgba(48, 209, 88, 0.6); }
-    .sw-p4 { --cap-hi: #ea580c; --cap-lo: #b45309; --cap-shadow: #431407; --cap-glow: rgba(255, 159, 10, 0.6); }
-
-    .reset-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-    }
-
-    .sw-reset {
-      --cap-hi: #2b3442;
-      --cap-lo: #181e28;
-      --cap-shadow: #080a0f;
-      --cap-glow: rgba(56, 189, 248, 0.55);
-      min-height: 58px;
-      border-color: rgba(56, 189, 248, 0.45);
-      flex-direction: row;
+    /* ================= Top Minimal Floating Header ================= */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      height: 58px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
+      background: linear-gradient(180deg, rgba(7, 7, 9, 0.9) 0%, rgba(7, 7, 9, 0.45) 75%, transparent 100%);
+      pointer-events: none;
     }
 
-    .sw-reset .sw-id {
-      color: #7dd3fc;
-      font-size: 0.98rem;
+    .top-bar > * { pointer-events: auto; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .sw-demo {
-      --cap-hi: #1d293a;
-      --cap-lo: #111924;
-      --cap-shadow: #06090f;
-      --cap-glow: rgba(245, 158, 11, 0.55);
-      min-height: 58px;
-      padding: 10px 14px;
-      border-color: rgba(245, 158, 11, 0.5);
-    }
-
-    .sw-demo .sw-id {
-      color: #fde68a;
-      font-size: 0.84rem;
-    }
-
-    /* ================= Live Animated PCB Schematic SVG ================= */
-    .pcb-viewport {
-      background:
-        radial-gradient(circle at 50% 50%, rgba(16, 48, 36, 0.42), rgba(7, 15, 12, 0.96)),
-        #07100c;
-      border: 1px solid #1b3b2c;
-      border-radius: 8px;
-      padding: 10px 6px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.85);
-    }
-
-    .pcb-svg {
-      display: block;
-      width: 100%;
-      min-width: 680px;
-      height: auto;
-    }
-
-    /* SVG Traces */
-    .trace {
-      fill: none;
-      stroke: #234235;
-      stroke-width: 3;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      transition: stroke 0.14s ease, filter 0.14s ease;
-    }
-
-    .trace-bus {
-      stroke-width: 4;
-    }
-
-    .trace.hi {
-      stroke: #34d399;
-      filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.85));
-    }
-
-    .trace.active-low {
-      stroke: #38bdf8;
-      filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.85));
-    }
-
-    .trace.locked {
-      stroke: #f43f5e;
-      filter: drop-shadow(0 0 5px rgba(244, 63, 94, 0.85));
-    }
-
-    .trace.pulse {
-      stroke: #38bdf8;
-      stroke-width: 4.5;
-      filter: drop-shadow(0 0 9px #38bdf8);
-    }
-
-    .trace.buzz {
-      stroke: #fb7185;
-      filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.9));
-    }
-
-    /* Animated pulse dot on clk_latch */
-    .pulse-packet {
-      fill: #e0f2fe;
-      filter: drop-shadow(0 0 6px #38bdf8);
-      opacity: 0;
-    }
-    .pulse-packet.firing {
-      opacity: 1;
-      animation: packetShoot 0.42s ease-out forwards;
-    }
-
-    .ic-pkg {
-      fill: #13171d;
-      stroke: #3b4454;
-      stroke-width: 1.5;
-      cursor: pointer;
-      transition: stroke 0.15s ease;
-    }
-
-    .ic-pkg:hover {
-      stroke: #f59e0b;
-    }
-
-    .ic-pkg.flash {
-      stroke: #38bdf8;
-      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
-    }
-
-    .ic-pin-leg {
-      fill: #9ca3af;
-    }
-
-    .pcb-label {
-      font-family: var(--mono);
-      fill: #9ca3af;
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    .pcb-title {
-      font-family: var(--mono);
-      fill: #f8fafc;
-      font-size: 12px;
-      font-weight: 800;
-    }
-
-    .pcb-sub {
-      font-family: var(--mono);
-      fill: #6b7280;
-      font-size: 9.5px;
-    }
-
-    .pcb-val {
-      font-family: var(--mono);
-      fill: #e2e8f0;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .pcb-val.hi { fill: #4ade80; }
-    .pcb-val.lock { fill: #fb7185; }
-    .pcb-val.pulse { fill: #7dd3fc; }
-
-    /* Compact 4-IC Digital Register Readout Strip (Mobile-Friendly Complement to PCB) */
-    .ic-strip {
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-hi);
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+      place-items: center;
+      flex-shrink: 0;
+      backdrop-filter: blur(12px);
     }
 
-    .reg-cell {
-      background: var(--recess);
-      border: 1px solid var(--hairline);
-      border-left: 3px solid var(--reg-color, #38bdf8);
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-family: var(--mono);
+    .brand-mark i { width: 16px; height: 16px; color: #f5f5f7; }
+
+    .brand-text {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      min-width: 0;
     }
 
-    .reg-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.7rem;
-      color: var(--silkscreen);
-      font-weight: 700;
-    }
-
-    .reg-lines {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 0.76rem;
-    }
-
-    .reg-kv {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .reg-k { color: #7c8798; }
-    .reg-v { font-weight: 800; color: #e2e8f0; }
-    .reg-v.hi { color: #4ade80; }
-    .reg-v.lo-act { color: #38bdf8; }
-    .reg-v.warn { color: #fb7185; }
-    .reg-v.pulse { color: #7dd3fc; }
-
-    /* ================= Live Real-Time Logic Analyzer (<canvas>) ================= */
-    .scope-wrap {
-      background: #05080b;
-      border: 1px solid #222b36;
-      border-radius: 8px;
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 0.94rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
       overflow: hidden;
-      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.9);
+      text-overflow: ellipsis;
     }
 
-    .scope-toolbar {
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-right {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 12px;
-      background: #0e1319;
-      border-bottom: 1px solid #1e2631;
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: #94a3b8;
-      flex-wrap: wrap;
+      gap: 7px;
+      flex-shrink: 0;
     }
 
-    .scope-status {
+    .status-chip {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      font-weight: 700;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(18, 18, 22, 0.78);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
     }
 
-    .trig-dot {
+    .status-chip .s-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
@@ -959,1783 +164,2503 @@
       box-shadow: 0 0 8px #30d158;
     }
 
-    .trig-dot.paused {
-      background: #f59e0b;
-      box-shadow: 0 0 8px #f59e0b;
-    }
-
-    .scope-btns {
-      display: flex;
-      gap: 6px;
-    }
-
-    .scope-btn {
-      padding: 3px 9px;
-      border-radius: 4px;
-      border: 1px solid #2d3748;
-      background: #161d27;
-      color: #cbd5e1;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .scope-btn:hover {
-      border-color: #4b5563;
+    .status-chip.locked {
+      border-color: rgba(var(--win-rgb, 255, 59, 48), 0.55);
+      background: rgba(var(--win-rgb, 255, 59, 48), 0.14);
       color: #ffffff;
     }
 
-    #logicCanvas {
-      display: block;
-      width: 100%;
-      height: 230px;
+    .status-chip.locked .s-dot {
+      background: rgb(var(--win-rgb, 255, 59, 48));
+      box-shadow: 0 0 10px rgb(var(--win-rgb, 255, 59, 48));
+      animation: pulseDot 0.65s infinite;
     }
 
-    /* Compact $monitor Ticker */
-    .monitor-strip {
-      margin-top: 10px;
-      background: #06080b;
-      border: 1px solid #1e2530;
-      border-radius: 6px;
-      padding: 8px 11px;
-      font-family: var(--mono);
+    .icon-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(18, 18, 22, 0.78);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .icon-pill:hover {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: var(--border-hi);
+    }
+
+    .icon-pill:active { transform: scale(0.96); }
+    .icon-pill.muted { color: var(--dim); }
+    .icon-pill.active-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+    .icon-pill i { width: 14px; height: 14px; }
+    .hide-xs { display: none; }
+
+    /* ================= Floating Toast (Blocked / Demo / Reaction) ================= */
+    .toast-wrap {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      pointer-events: none;
+      width: min(92vw, 480px);
+      display: flex;
+      justify-content: center;
+    }
+
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(18, 18, 22, 0.88);
+      border: 1px solid var(--border-hi);
+      backdrop-filter: blur(18px);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #f5f5f7;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.warn {
+      border-color: rgba(255, 214, 10, 0.55);
+      background: rgba(34, 28, 10, 0.9);
+      color: #fef08a;
+    }
+
+    .toast.win {
+      border-color: rgba(48, 209, 88, 0.5);
+      background: rgba(12, 30, 18, 0.9);
+      color: #bbf7d0;
+    }
+
+    /* ================= Main Viewports ================= */
+    .viewport-host {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .view-layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      transition: opacity 0.28s ease;
+    }
+
+    .view-layer.active {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    /* ================= VIEW 1: 3D WEBGL HARDWARE CONSOLE ================= */
+    #view3d {
+      background: radial-gradient(circle at 50% 42%, #23252a 0%, #121316 55%, #09090b 100%);
+    }
+
+    #threeCanvasWrap {
+      position: absolute;
+      inset: 0;
+      cursor: grab;
+    }
+
+    #threeCanvasWrap:active { cursor: grabbing; }
+    #threeCanvasWrap.hover-btn { cursor: pointer; }
+
+    .three-hint {
+      position: absolute;
+      top: 66px;
+      left: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: rgba(255, 255, 255, 0.42);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+
+    /* ================= VIEW 2: BROADCAST QUIZ SHOW STAGE ================= */
+    #viewStage {
+      background: #050507;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 14px 136px;
+      overflow: hidden;
+    }
+
+    .stage-spotlight {
+      position: absolute;
+      top: -12%;
+      left: 50%;
+      width: 46vw;
+      min-width: 300px;
+      height: 92vh;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.06), transparent 68%);
+      filter: blur(28px);
+      pointer-events: none;
+      transition: left 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
+    }
+
+    .stage-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .stage-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #30d158;
+      margin-bottom: 4px;
+    }
+
+    .stage-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 4vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .podiums-grid {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1020px;
+      height: min(56vh, 450px);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(8px, 2vw, 18px);
+    }
+
+    .podium {
+      position: relative;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.015) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(16px, 3vw, 30px) 10px;
+      cursor: pointer;
+      color: #ffffff;
+      font-family: var(--font-display);
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, opacity 0.25s ease, box-shadow 0.3s ease, background 0.3s ease;
+    }
+
+    .podium::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 44%, rgba(var(--rgb), 0.18), transparent 68%);
+      opacity: 0.65;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .podium:hover {
+      border-color: rgba(var(--rgb), 0.55);
+      transform: translateY(-4px);
+    }
+
+    .podium:active { transform: scale(0.98); }
+
+    .podium.winner {
+      border-color: rgba(var(--rgb), 0.92);
+      background: linear-gradient(180deg, rgba(var(--rgb), 0.42) 0%, rgba(var(--rgb), 0.12) 100%);
+      box-shadow:
+        0 0 42px rgba(var(--rgb), 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transform: scale(1.03);
+      z-index: 3;
+    }
+
+    .podium.winner::before { opacity: 1; }
+
+    .podium.dimmed {
+      opacity: 0.32;
+      transform: scale(0.97);
+      border-color: rgba(255, 255, 255, 0.06);
+      background: rgba(12, 12, 15, 0.72);
+    }
+
+    .pod-0 { --rgb: var(--p1-rgb); --col: var(--p1); }
+    .pod-1 { --rgb: var(--p2-rgb); --col: var(--p2); }
+    .pod-2 { --rgb: var(--p3-rgb); --col: var(--p3); }
+    .pod-3 { --rgb: var(--p4-rgb); --col: var(--p4); }
+
+    .pod-num {
+      font-size: clamp(1.9rem, 5.5vw, 3.6rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      opacity: 0.92;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pod-ring {
+      width: clamp(46px, 9vw, 76px);
+      height: clamp(46px, 9vw, 76px);
+      border-radius: 50%;
+      border: 2px solid rgba(var(--rgb), 0.45);
+      display: grid;
+      place-items: center;
+      position: relative;
+      z-index: 1;
+      transition: all 0.25s ease;
+    }
+
+    .pod-ring-inner {
+      width: 64%;
+      height: 64%;
+      border-radius: 50%;
+      border: 2px solid rgba(var(--rgb), 0.85);
+      background: rgba(var(--rgb), 0.14);
+      transition: all 0.25s ease;
+    }
+
+    .podium.winner .pod-ring {
+      border-color: #ffffff;
+      box-shadow: 0 0 24px rgba(var(--rgb), 0.95), inset 0 0 18px rgba(255, 255, 255, 0.45);
+      animation: ringBreath 0.9s infinite alternate;
+    }
+
+    .podium.winner .pod-ring-inner {
+      background: rgba(255, 255, 255, 0.35);
+      border-color: #ffffff;
+    }
+
+    .pod-foot {
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pod-status {
+      font-size: clamp(0.75rem, 2.2vw, 1.15rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pod-sub {
+      font-family: var(--font-mono);
+      font-size: clamp(0.6rem, 1.5vw, 0.72rem);
+      color: rgba(255, 255, 255, 0.62);
+      margin-top: 3px;
+    }
+
+    /* ================= VIEW 3: LINEAR / FIGMA INTERACTIVE 4-IC NODE STUDIO ================= */
+    #viewNodes {
+      background-color: #09090b;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+
+    #nodeViewport {
+      position: absolute;
+      inset: 0;
+      cursor: grab;
+      overflow: hidden;
+    }
+
+    #nodeViewport:active { cursor: grabbing; }
+
+    #nodeWorld {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1200px;
+      height: 620px;
+      transform-origin: 0 0;
+    }
+
+    #nodeEdgesSvg {
+      position: absolute;
+      inset: 0;
+      width: 1200px;
+      height: 620px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .edge-path {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.16);
+      stroke-width: 2;
+      transition: stroke 0.2s ease, filter 0.2s ease;
+    }
+
+    .edge-path.hi {
+      stroke: #34d399;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.7));
+    }
+
+    .edge-path.locked {
+      stroke: #ff453a;
+      stroke-width: 2.5;
+      filter: drop-shadow(0 0 6px rgba(255, 69, 58, 0.75));
+    }
+
+    .edge-path.pulse {
+      stroke: #38bdf8;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
+    }
+
+    .ic-node {
+      position: absolute;
+      width: 224px;
+      border-radius: 14px;
+      background: rgba(17, 17, 20, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+      cursor: move;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ic-node:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .ic-node.node-locked {
+      border-color: rgba(255, 69, 58, 0.68);
+      box-shadow: 0 0 30px rgba(255, 69, 58, 0.22), 0 16px 38px rgba(0, 0, 0, 0.6);
+    }
+
+    .ic-node.node-flash {
+      border-color: rgba(56, 189, 248, 0.9);
+      box-shadow: 0 0 34px rgba(56, 189, 248, 0.35);
+    }
+
+    .node-head {
+      padding: 10px 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .node-title {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #f5f5f7;
+    }
+
+    .node-badge {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+
+    .node-badge.ok { background: rgba(48, 209, 88, 0.16); color: #6ee7b7; }
+    .node-badge.lock { background: rgba(255, 69, 58, 0.18); color: #fca5a5; }
+    .node-badge.pulse { background: rgba(56, 189, 248, 0.22); color: #bae6fd; }
+
+    .node-body {
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .node-svg-box {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .node-kv {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
       font-size: 0.72rem;
-      max-height: 92px;
+    }
+
+    .node-kv span:first-child { color: var(--muted); }
+    .node-kv strong { color: #f5f5f7; font-weight: 600; }
+    .node-kv strong.hi { color: #4ade80; }
+    .node-kv strong.lock { color: #ff6961; }
+    .node-kv strong.pulse { color: #7dd3fc; }
+
+    /* Port handles on nodes */
+    .port {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1c1c21;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .port.in { left: -6px; }
+    .port.out { right: -6px; }
+    .port.bot { left: 50%; top: auto; bottom: -6px; transform: translateX(-50%); }
+
+    .canvas-zoom-bar {
+      position: absolute;
+      left: 16px;
+      bottom: 84px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(18, 18, 22, 0.84);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+
+    .z-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .z-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+    /* ================= VIEW 4: WAVEFORM / LOGIC ANALYZER ================= */
+    #viewScope {
+      background: #070709;
+      padding: 72px 16px 140px;
+      overflow-y: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .scope-shell {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .scope-card {
+      border-radius: 16px;
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .scope-head {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .scope-head-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #d4d4d8;
+    }
+
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #30d158;
+      box-shadow: 0 0 8px #30d158;
+    }
+    .rec-dot.paused { background: #ffd60a; box-shadow: 0 0 8px #ffd60a; }
+
+    #scopeCanvas {
+      display: block;
+      width: 100%;
+      height: min(44vh, 330px);
+    }
+
+    .monitor-box {
+      border-radius: 14px;
+      background: #0d0d10;
+      border: 1px solid var(--border);
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      max-height: 150px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      color: #9ca3af;
+      gap: 3px;
+      color: #a1a1aa;
     }
 
-    .m-line { white-space: pre; }
-    .m-line.win { color: #4ade80; }
-    .m-line.blk { color: #fbbf24; }
-    .m-line.rst { color: #38bdf8; }
+    .log-row { white-space: pre; }
+    .log-row.win { color: #6ee7b7; }
+    .log-row.blk { color: #fde047; }
+    .log-row.rst { color: #7dd3fc; }
 
-    /* ================= Modal (Pinout & Specs) ================= */
-    .modal-bg {
+    /* ================= Floating Bottom Dock (Figma / Apple Style) ================= */
+    .bottom-stack {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      max-width: calc(100vw - 20px);
+    }
+
+    /* Quick Trigger Bar (P1..P4 + Reset) — floats cleanly like Figma toolbar */
+    .trigger-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 16px;
+      background: rgba(18, 18, 22, 0.84);
+      border: 1px solid var(--border-hi);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .p-dot-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(var(--rgb), 0.55);
+      background: rgba(var(--rgb), 0.12);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .p-dot-btn:hover { background: rgba(var(--rgb), 0.25); }
+    .p-dot-btn:active, .p-dot-btn.pressed { transform: scale(0.9); }
+    .p-dot-btn.lit {
+      background: rgb(var(--rgb));
+      color: var(--lit-fg, #ffffff);
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(var(--rgb), 0.85);
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .reset-pill {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 10px;
+      border: none;
+      background: #f5f5f7;
+      color: #09090b;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    .reset-pill:hover { opacity: 0.9; }
+    .reset-pill:active, .reset-pill.pressed { transform: scale(0.94); }
+
+    /* View Mode Switcher Pill */
+    .mode-dock {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(18, 18, 22, 0.82);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .mode-tab i { width: 14px; height: 14px; }
+    .mode-tab:hover { color: #e4e4e7; }
+    .mode-tab.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* ================= Clean Pinout / Datasheet Drawer Modal ================= */
+    .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: rgba(4, 6, 10, 0.82);
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 16px;
     }
 
-    .modal-bg.open { display: flex; }
+    .modal-backdrop.open { display: flex; }
 
-    .modal-box {
+    .modal-card {
       width: 100%;
-      max-width: 780px;
-      max-height: 88dvh;
-      background: #12161c;
-      border: 1px solid #303846;
-      border-radius: 10px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      max-width: 720px;
+      max-height: 85dvh;
+      border-radius: 20px;
+      background: #111114;
+      border: 1px solid var(--border-hi);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
     .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 13px 16px;
-      background: #181d25;
-      border-bottom: 1px solid var(--hairline);
     }
 
     .modal-head h2 {
-      font-family: var(--mono);
-      font-size: 0.92rem;
-      letter-spacing: 0.04em;
-      color: #f8fafc;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 600;
     }
 
-    .modal-x {
+    .modal-close {
       width: 32px;
       height: 32px;
-      border-radius: 6px;
-      border: 1px solid #303846;
-      background: #0d1015;
-      color: #9ca3af;
-      font-size: 1.2rem;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
       cursor: pointer;
+      display: grid;
+      place-items: center;
     }
+    .modal-close:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 
-    .modal-x:hover { color: #fff; }
-
-    .modal-tabs {
-      display: flex;
-      gap: 4px;
-      padding: 8px 16px 0;
-      background: #141820;
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .m-tab {
-      padding: 8px 13px;
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: #9ca3af;
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .m-tab.active {
-      color: #fbbf24;
-      border-bottom-color: #f59e0b;
-    }
-
-    .modal-content {
-      padding: 16px;
+    .modal-body {
+      padding: 18px 20px 22px;
       overflow-y: auto;
-      font-size: 0.84rem;
-      color: #cbd5e1;
-    }
-
-    .m-panel { display: none; }
-    .m-panel.active { display: flex; flex-direction: column; gap: 12px; }
-
-    .spec-list {
-      list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-    }
-
-    .spec-list li {
-      background: #0b0e13;
-      border: 1px solid var(--hairline);
-      border-left: 3px solid #f59e0b;
-      border-radius: 6px;
-      padding: 9px 12px;
-    }
-
-    .spec-list code,
-    .tbl-wrap code {
-      font-family: var(--mono);
-      color: #7dd3fc;
-      font-size: 0.76rem;
+      gap: 14px;
+      font-size: 0.84rem;
+      color: #d4d4d8;
+      line-height: 1.55;
     }
 
     .tbl-wrap {
       overflow-x: auto;
-      border: 1px solid var(--hairline);
-      border-radius: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.76rem;
-      min-width: 520px;
+      font-size: 0.77rem;
+      min-width: 500px;
     }
 
     th, td {
-      padding: 8px 10px;
+      padding: 10px 12px;
       text-align: left;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       vertical-align: top;
     }
 
     th {
-      background: #1a202a;
-      color: #f1f5f9;
-      font-family: var(--mono);
-      font-weight: 700;
+      background: rgba(255, 255, 255, 0.04);
+      color: #f5f5f7;
+      font-weight: 600;
+    }
+
+    td code {
+      font-family: var(--font-mono);
+      color: #93c5fd;
+      font-size: 0.73rem;
     }
 
     tr:last-child td { border-bottom: none; }
 
-    .foot-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 2px 6px;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--silkscreen-dim);
-    }
-
-    /* ================= Responsive Breakpoints ================= */
     @media (min-width: 640px) {
-      body { padding: 16px 16px 32px; }
-      .rack-unit { padding: 16px 18px; }
-      .player-switches { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .ic-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .top-bar { padding: 0 24px; }
+      .hide-xs { display: inline; }
+      .p-dot-btn { width: 42px; height: 42px; }
     }
 
-    @media (min-width: 940px) {
-      body { padding: 20px 20px 36px; }
-      .hardware-bay {
-        display: grid;
-        grid-template-columns: 1fr 246px;
-        align-items: stretch;
-        gap: 12px;
+    @media (max-width: 560px) {
+      .podiums-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        height: min(58vh, 430px);
       }
-      .buzzer-housing {
-        flex-direction: column;
-        justify-content: center;
-        text-align: center;
-      }
-      .deck-controls {
-        display: grid;
-        grid-template-columns: 4fr 1.65fr;
-        gap: 10px;
-      }
-      .sw-reset, .sw-demo { min-height: 76px; flex-direction: column; gap: 3px; }
-      #logicCanvas { height: 250px; }
+      .canvas-zoom-bar { bottom: 132px; left: 10px; }
     }
 
-    @keyframes blinkFast {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
     }
 
-    @keyframes buzzVibrate {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(-1.5px, 1px); }
-      50% { transform: translate(1.5px, -1px); }
-      75% { transform: translate(-1px, -1px); }
-      100% { transform: translate(1px, 1px); }
-    }
-
-    @keyframes acousticWave {
-      0% { transform: scale(1); border-color: rgba(251, 113, 133, 0.85); opacity: 1; }
-      100% { transform: scale(1.65); border-color: rgba(251, 113, 133, 0); opacity: 0; }
-    }
-
-    @keyframes jitterX {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-4px); }
-      75% { transform: translateX(4px); }
-    }
-
-    @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
-      50% { box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); }
-    }
-
-    @keyframes packetShoot {
-      0% { transform: translateX(0); opacity: 1; }
-      85% { transform: translateX(74px); opacity: 1; }
-      100% { transform: translateX(80px); opacity: 0; }
+    @keyframes ringBreath {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
     }
   </style>
 </head>
 <body>
-  <main class="bench">
-    <!-- ==================== UNIT 1: NAMEPLATE + OLED DISPLAY ==================== -->
-    <section class="rack-unit nameplate" aria-label="System Status Instrument">
-      <div class="nameplate-top">
-        <div class="model-badge">
-          <span class="model-code">QL-4P // REV 2.0</span>
-          <h1 class="unit-title">4-Player Quiz Lockout Hardware Workbench</h1>
-          <div class="unit-sub">PSU-COE 240-228 ASSIGNMENT 2 &bull; ID 6810110571 (SEC 02) &bull; TTL 74LS04 / 74LS32 / 74LS08 / 74LS175</div>
-        </div>
+  <!-- ================= TOP FLOATING BAR ================= -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="cpu"></i></div>
+      <div class="brand-text">
+        <span class="brand-title">Quiz Lockout Studio</span>
+        <span class="brand-sub">240-228 Assignment 2 &bull; ID 6810110571 (Sec 02)</span>
+      </div>
+    </div>
 
-        <div class="toolbar">
-          <button id="reactionBtn" class="t-btn" type="button" title="Start 3-2-1 Reaction Timer Round">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
-            <span id="reactionLabel">QUIZ TIMER</span>
-          </button>
-
-          <button id="sfxModeBtn" class="t-btn active-mode" type="button" title="Switch Buzzer Sound Engine">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12h3l2-7 4 14 3-9 2 4h6"/></svg>
-            <span id="sfxModeLabel">SFX: GAME HORN</span>
-          </button>
-
-          <button id="muteBtn" class="t-btn" type="button" aria-pressed="false" title="Mute / Unmute Audio">
-            <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
-            <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-            <span id="muteText">AUDIO ON</span>
-          </button>
-
-          <button id="infoBtn" class="t-btn" type="button" aria-haspopup="dialog">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
-            <span>PINOUT</span>
-          </button>
-        </div>
+    <div class="top-right">
+      <div id="statusChip" class="status-chip" role="status" aria-live="polite">
+        <span class="s-dot"></span>
+        <span id="statusChipText">Ready</span>
       </div>
 
-      <!-- Recessed OLED Readout -->
-      <div id="oledScreen" class="oled-bezel state-ready" role="status" aria-live="polite">
-        <div class="oled-grid">
-          <div class="oled-top">
-            <span>SYS.BUS :: 5.0V TTL LOGIC</span>
-            <span id="oledBusHex">RST_N=1 &bull; BTN_N=1111 &bull; LED=0000 &bull; BUZ=0</span>
+      <button id="demoBtn" class="icon-pill" type="button" title="Run 6-Case stimulus.v Auto-Demo">
+        <i data-lucide="play"></i>
+        <span id="demoText" class="hide-xs">6-Case Demo</span>
+      </button>
+
+      <button id="sfxBtn" class="icon-pill" type="button" title="Switch Sound Engine (Studio Horn / 5V Piezo)">
+        <i data-lucide="audio-waveform"></i>
+        <span id="sfxText" class="hide-xs">Horn</span>
+      </button>
+
+      <button id="muteBtn" class="icon-pill" type="button" aria-pressed="false" title="Mute / Unmute">
+        <i id="muteIcon" data-lucide="volume-2"></i>
+      </button>
+
+      <button id="pinoutBtn" class="icon-pill" type="button" title="4-IC Pinout & Logic Datasheet">
+        <i data-lucide="book-open"></i>
+        <span class="hide-xs">Pinout</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= FLOATING TOAST ================= -->
+  <div class="toast-wrap">
+    <div id="toast" class="toast" aria-live="polite"></div>
+  </div>
+
+  <!-- ================= 4 INTERACTIVE VIEWS ================= -->
+  <main class="viewport-host">
+    <!-- VIEW 1: THREE.JS 3D INTERACTIVE HARDWARE CONSOLE -->
+    <section id="view3d" class="view-layer active" aria-label="3D Hardware Console">
+      <div id="threeCanvasWrap"></div>
+      <div class="three-hint">DRAG TO ORBIT &bull; CLICK 3D BUTTONS OR PRESS KEYS 1–4 / SPACE</div>
+    </section>
+
+    <!-- VIEW 2: BROADCAST QUIZ SHOW STAGE -->
+    <section id="viewStage" class="view-layer" aria-label="Broadcast Quiz Show Stage">
+      <div id="stageSpotlight" class="stage-spotlight"></div>
+      <div class="stage-header">
+        <div id="stageKicker" class="stage-kicker">System Armed &bull; Unlocked</div>
+        <h1 id="stageTitle" class="stage-title">Tap a Podium to Buzz In</h1>
+      </div>
+
+      <div class="podiums-grid">
+        <button class="podium pod-0" id="pod0" type="button">
+          <span class="pod-num">01</span>
+          <div class="pod-ring"><div class="pod-ring-inner"></div></div>
+          <div class="pod-foot">
+            <div class="pod-status" id="podStat0">Player 1</div>
+            <div class="pod-sub" id="podSub0">Key 1 &bull; Red</div>
           </div>
-          <div class="oled-main">
-            <div class="oled-status">
-              <span class="led-pip"></span>
-              <span id="statusText">READY (UNLOCKED)</span>
-            </div>
-            <div id="metricBadge" class="oled-metric">LATCH: OPEN</div>
+        </button>
+
+        <button class="podium pod-1" id="pod1" type="button">
+          <span class="pod-num">02</span>
+          <div class="pod-ring"><div class="pod-ring-inner"></div></div>
+          <div class="pod-foot">
+            <div class="pod-status" id="podStat1">Player 2</div>
+            <div class="pod-sub" id="podSub1">Key 2 &bull; Yellow</div>
           </div>
-          <div id="oledSubline" class="oled-subline">Press P1–P4 (Keys 1–4) to latch first responder, or tap AUTO-DEMO to run all 6 stimulus.v cases.</div>
-        </div>
+        </button>
+
+        <button class="podium pod-2" id="pod2" type="button">
+          <span class="pod-num">03</span>
+          <div class="pod-ring"><div class="pod-ring-inner"></div></div>
+          <div class="pod-foot">
+            <div class="pod-status" id="podStat2">Player 3</div>
+            <div class="pod-sub" id="podSub2">Key 3 &bull; Green</div>
+          </div>
+        </button>
+
+        <button class="podium pod-3" id="pod3" type="button">
+          <span class="pod-num">04</span>
+          <div class="pod-ring"><div class="pod-ring-inner"></div></div>
+          <div class="pod-foot">
+            <div class="pod-status" id="podStat3">Player 4</div>
+            <div class="pod-sub" id="podSub3">Key 4 &bull; Orange</div>
+          </div>
+        </button>
       </div>
     </section>
 
-    <!-- ==================== UNIT 2: HARDWARE LED BAY + ARCADE DECK ==================== -->
-    <section class="rack-unit" aria-label="Hardware LEDs and Push-Button Console">
-      <div class="silk-head">
-        <span class="silk-title"><span class="tag-line"></span>FRONT PANEL // LED INDICATORS &amp; TACTILE SWITCHES</span>
-        <span class="silk-right">KEYS <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> &bull; RESET <span class="kbd">SPACE</span>/<span class="kbd">R</span></span>
+    <!-- VIEW 3: INTERACTIVE PAN-ZOOM-DRAG 4-IC NODE STUDIO -->
+    <section id="viewNodes" class="view-layer" aria-label="Interactive 4-IC Circuit Node Studio">
+      <div id="nodeViewport">
+        <div id="nodeWorld">
+          <svg id="nodeEdgesSvg">
+            <path id="edge-12" class="edge-path" d=""/>
+            <path id="edge-14" class="edge-path" d=""/>
+            <path id="edge-23" class="edge-path" d=""/>
+            <path id="edge-34" class="edge-path" d=""/>
+            <path id="edge-fb" class="edge-path hi" d=""/>
+            <circle id="edgePulseOrb" r="5" fill="#7dd3fc" style="opacity:0; filter:drop-shadow(0 0 8px #38bdf8);"/>
+          </svg>
+
+          <!-- Node 1: 74LS04 -->
+          <div class="ic-node" id="nodeIC1" style="left:60px; top:165px;">
+            <span class="port out" data-port="ic1-out"></span>
+            <div class="node-head">
+              <span class="node-title">74LS04 Inverter</span>
+              <span class="node-badge" id="nb1">IC1</span>
+            </div>
+            <div class="node-body">
+              <div class="node-svg-box">
+                <svg width="110" height="44" viewBox="0 0 110 44" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5">
+                  <line x1="6" y1="22" x2="32" y2="22"/>
+                  <polygon points="32,8 32,36 66,22" fill="rgba(255,255,255,0.04)"/>
+                  <circle cx="71" cy="22" r="4"/>
+                  <line x1="75" y1="22" x2="104" y2="22"/>
+                </svg>
+              </div>
+              <div class="node-kv"><span>btn_n[3:0]</span><strong id="nvBtnN">4'b1111</strong></div>
+              <div class="node-kv"><span>p[3:0] (~btn_n)</span><strong id="nvP">4'b0000</strong></div>
+            </div>
+          </div>
+
+          <!-- Node 2: 74LS32 -->
+          <div class="ic-node" id="nodeIC2" style="left:345px; top:165px;">
+            <span class="port in" data-port="ic2-in"></span>
+            <span class="port out" data-port="ic2-out"></span>
+            <div class="node-head">
+              <span class="node-title">74LS32 OR Gate</span>
+              <span class="node-badge" id="nb2">IC2</span>
+            </div>
+            <div class="node-body">
+              <div class="node-svg-box">
+                <svg width="110" height="44" viewBox="0 0 110 44" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5">
+                  <line x1="6" y1="14" x2="33" y2="14"/>
+                  <line x1="6" y1="30" x2="33" y2="30"/>
+                  <path d="M28,8 Q38,22 28,36 Q54,36 72,22 Q54,8 28,8 Z" fill="rgba(255,255,255,0.04)"/>
+                  <line x1="72" y1="22" x2="104" y2="22"/>
+                </svg>
+              </div>
+              <div class="node-kv"><span>any_press</span><strong id="nvAny">0 (IDLE)</strong></div>
+              <div class="node-kv"><span>expr</span><strong>|p[3:0]</strong></div>
+            </div>
+          </div>
+
+          <!-- Node 3: 74LS08 -->
+          <div class="ic-node" id="nodeIC3" style="left:630px; top:165px;">
+            <span class="port in" data-port="ic3-in"></span>
+            <span class="port out" data-port="ic3-out"></span>
+            <span class="port bot" data-port="ic3-fb"></span>
+            <div class="node-head">
+              <span class="node-title">74LS08 AND</span>
+              <span class="node-badge ok" id="nb3">OPEN</span>
+            </div>
+            <div class="node-body">
+              <div class="node-svg-box">
+                <svg width="110" height="44" viewBox="0 0 110 44" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5">
+                  <line x1="6" y1="14" x2="30" y2="14"/>
+                  <line x1="6" y1="30" x2="30" y2="30"/>
+                  <path d="M30,8 L52,8 A14,14 0 0,1 52,36 L30,36 Z" fill="rgba(255,255,255,0.04)"/>
+                  <line x1="66" y1="22" x2="104" y2="22"/>
+                </svg>
+              </div>
+              <div class="node-kv"><span>unlocked</span><strong id="nvUnl" class="hi">1</strong></div>
+              <div class="node-kv"><span>clk_latch (#1)</span><strong id="nvClk">0</strong></div>
+            </div>
+          </div>
+
+          <!-- Node 4: 74LS175 -->
+          <div class="ic-node" id="nodeIC4" style="left:915px; top:155px;">
+            <span class="port in" data-port="ic4-in"></span>
+            <span class="port bot" data-port="ic4-fb"></span>
+            <div class="node-head">
+              <span class="node-title">74LS175 D-FF</span>
+              <span class="node-badge" id="nb4">Q=0000</span>
+            </div>
+            <div class="node-body">
+              <div class="node-svg-box">
+                <svg width="116" height="48" viewBox="0 0 116 48" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.4">
+                  <rect x="24" y="4" width="68" height="40" rx="4" fill="rgba(255,255,255,0.04)"/>
+                  <text x="31" y="18" fill="#a1a1aa" font-size="9" font-family="monospace">D[3:0]</text>
+                  <polygon points="24,30 31,34 24,38" fill="none"/>
+                  <text x="34" y="37" fill="#a1a1aa" font-size="9" font-family="monospace">CLK</text>
+                  <text x="74" y="18" fill="#a1a1aa" font-size="9" font-family="monospace">Q</text>
+                  <text x="74" y="37" fill="#a1a1aa" font-size="9" font-family="monospace">Q&#772;</text>
+                </svg>
+              </div>
+              <div class="node-kv"><span>led / q[3:0]</span><strong id="nvQ">4'b0000</strong></div>
+              <div class="node-kv"><span>buzzer (~unl)</span><strong id="nvBuz">0</strong></div>
+              <div class="node-kv"><span>rst_n (CLR&#772;)</span><strong id="nvRst" class="hi">1</strong></div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="hardware-bay">
-        <!-- 4 Panel-Mount LEDs -->
-        <div class="led-rail">
-          <div class="led-slot ch-0" id="ledSlot0">
-            <div class="led-collar"><div class="led-well"><div class="led-lens"></div></div></div>
-            <div class="led-meta">
-              <div class="ch-name">P1 RED</div>
-              <div class="ch-sub" id="ledPin0">Q0 / LED[0]=0</div>
-            </div>
-          </div>
-
-          <div class="led-slot ch-1" id="ledSlot1">
-            <div class="led-collar"><div class="led-well"><div class="led-lens"></div></div></div>
-            <div class="led-meta">
-              <div class="ch-name">P2 YELLOW</div>
-              <div class="ch-sub" id="ledPin1">Q1 / LED[1]=0</div>
-            </div>
-          </div>
-
-          <div class="led-slot ch-2" id="ledSlot2">
-            <div class="led-collar"><div class="led-well"><div class="led-lens"></div></div></div>
-            <div class="led-meta">
-              <div class="ch-name">P3 GREEN</div>
-              <div class="ch-sub" id="ledPin2">Q2 / LED[2]=0</div>
-            </div>
-          </div>
-
-          <div class="led-slot ch-3" id="ledSlot3">
-            <div class="led-collar"><div class="led-well"><div class="led-lens"></div></div></div>
-            <div class="led-meta">
-              <div class="ch-name">P4 ORANGE</div>
-              <div class="ch-sub" id="ledPin3">Q3 / LED[3]=0</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Physical Piezo Buzzer Module -->
-        <div class="buzzer-housing" id="buzzerBox">
-          <div class="piezo-drum">
-            <span class="piezo-ring r1"></span>
-            <span class="piezo-ring r2"></span>
-            <div class="piezo-hole"></div>
-          </div>
-          <div class="buzzer-meta">
-            <strong>ACTIVE BUZZER</strong>
-            <span>IC1-5Y &bull; ~unlocked</span>
-          </div>
-          <div class="buzzer-readout" id="buzzerReadout">SILENT (0)</div>
-        </div>
-      </div>
-
-      <!-- 5 Tactile Switches + Auto-Demo -->
-      <div class="deck-controls">
-        <div class="player-switches">
-          <button class="arcade-btn sw-p1" id="btnP0" type="button">
-            <span class="sw-id">P1</span>
-            <span class="sw-pin" id="btnPin0">[1] btn_n[0]=1</span>
-          </button>
-          <button class="arcade-btn sw-p2" id="btnP1" type="button">
-            <span class="sw-id">P2</span>
-            <span class="sw-pin" id="btnPin1">[2] btn_n[1]=1</span>
-          </button>
-          <button class="arcade-btn sw-p3" id="btnP2" type="button">
-            <span class="sw-id">P3</span>
-            <span class="sw-pin" id="btnPin2">[3] btn_n[2]=1</span>
-          </button>
-          <button class="arcade-btn sw-p4" id="btnP3" type="button">
-            <span class="sw-id">P4</span>
-            <span class="sw-pin" id="btnPin3">[4] btn_n[3]=1</span>
-          </button>
-        </div>
-
-        <div class="reset-row">
-          <button class="arcade-btn sw-reset" id="btnReset" type="button">
-            <span class="sw-id">RESET</span>
-            <span class="sw-pin" id="btnPinRst">[Space/R] rst_n=1</span>
-          </button>
-          <button class="arcade-btn sw-demo" id="demoBtn" type="button" title="Auto-play all 6 test cases from stimulus.v">
-            <span class="sw-id" id="demoBtnText">&#9654; 6-CASE DEMO</span>
-            <span class="sw-pin" id="demoSubText">stimulus.v</span>
-          </button>
-        </div>
+      <!-- Canvas Zoom Controls -->
+      <div class="canvas-zoom-bar">
+        <button class="z-btn" id="zoomOutBtn" type="button">&minus;</button>
+        <button class="z-btn" id="zoomResetBtn" type="button">100%</button>
+        <button class="z-btn" id="zoomInBtn" type="button">+</button>
       </div>
     </section>
 
-    <!-- ==================== UNIT 3: LIVE ANIMATED 4-IC PCB SCHEMATIC ==================== -->
-    <section class="rack-unit" aria-label="Live Animated 4-IC PCB Schematic">
-      <div class="silk-head">
-        <span class="silk-title"><span class="tag-line"></span>LIVE PCB SIGNAL FLOW // 4-IC HARDWARE MONITOR</span>
-        <span class="silk-right">CLICK ANY IC FOR PINOUT &bull; BIT ORDER [3:0] = [P4..P1]</span>
-      </div>
-
-      <div class="pcb-viewport">
-        <svg class="pcb-svg" viewBox="0 0 960 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live 4-IC Digital Logic Schematic">
-          <!-- Subtle PCB Grid Lines -->
-          <defs>
-            <pattern id="pcbGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(52,211,153,0.055)" stroke-width="1"/>
-            </pattern>
-          </defs>
-          <rect x="0" y="0" width="960" height="286" fill="url(#pcbGrid)" rx="6"/>
-
-          <!-- ===== COPPER TRACES ===== -->
-          <!-- Input btn_n[3:0] -> IC1 -->
-          <path id="trBtnN" class="trace trace-bus" d="M 22 106 L 104 106"/>
-          <!-- IC1 p[3:0] -> IC2 (OR) -->
-          <path id="trP_to_OR" class="trace trace-bus" d="M 250 106 L 326 106"/>
-          <!-- IC1 p[3:0] -> IC4 D[3:0] (Direct Data Bus routing over top) -->
-          <path id="trP_to_D" class="trace trace-bus" d="M 288 106 L 288 32 L 732 32 L 732 78 L 760 78"/>
-          <!-- IC2 any_press -> IC3 Pin 12 -->
-          <path id="trAnyPress" class="trace" d="M 468 106 L 542 106"/>
-          <!-- IC3 clk_latch (#1) -> IC4 Pin 9 (CLK) -->
-          <path id="trClk" class="trace" d="M 684 114 L 760 114"/>
-          <!-- Animated voltage pulse packet along trClk -->
-          <circle id="clkPacket" class="pulse-packet" cx="684" cy="114" r="5.5"/>
-          <!-- IC4 rst_n (CLR_n) input (dedicated non-overlapping trace) -->
-          <path id="trRstN" class="trace" d="M 886 162 L 886 196 L 948 196"/>
-          <!-- IC4 Q_bar[3:0] Feedback -> IC3 unlocked -->
-          <path id="trFeedback" class="trace hi" d="M 834 162 L 834 226 L 612 226 L 612 162"/>
-          <!-- IC4 Q[3:0] -> LED[3:0] output -->
-          <path id="trLedOut" class="trace trace-bus" d="M 906 94 L 948 94"/>
-          <!-- Buzzer branches off unlocked feedback net (~unlocked via IC1-5Y) -->
-          <path id="trBuzzer" class="trace" d="M 642 226 L 642 264 L 948 264"/>
-
-          <!-- Solder Vias / Junction Nodes -->
-          <circle cx="288" cy="106" r="4.5" fill="#d97706" stroke="#07100c" stroke-width="1.5"/>
-          <circle cx="642" cy="226" r="4.5" fill="#d97706" stroke="#07100c" stroke-width="1.5"/>
-
-          <!-- Trace Labels -->
-          <text x="24" y="96" class="pcb-label">btn_n[3:0]</text>
-          <text id="svgValBtnN" x="24" y="124" class="pcb-val">1111</text>
-
-          <text x="262" y="96" class="pcb-label">p[3:0]</text>
-          <text id="svgValP" x="262" y="124" class="pcb-val">0000</text>
-          <text x="454" y="24" class="pcb-label">DATA BUS p[3:0] &rarr; 74LS175 D[3:0]</text>
-
-          <text x="476" y="96" class="pcb-label">any_press</text>
-          <text id="svgValAny" x="494" y="124" class="pcb-val">0</text>
-
-          <text x="692" y="102" class="pcb-label">clk_latch</text>
-          <text id="svgValClk" x="698" y="132" class="pcb-val">0</text>
-
-          <text x="652" y="218" class="pcb-label">FEEDBACK: Q&#772;[3:0] &rarr; unlocked = <tspan id="svgValUnl" class="pcb-val hi">1</tspan></text>
-          <text x="892" y="186" class="pcb-label">rst_n=<tspan id="svgValRst" class="pcb-val hi">1</tspan></text>
-          <text x="656" y="256" class="pcb-label">buzzer (~unlocked) = <tspan id="svgValBuz" class="pcb-val">0</tspan></text>
-
-          <text x="912" y="82" class="pcb-label">LED</text>
-          <text id="svgValLed" x="912" y="112" class="pcb-val">0000</text>
-
-          <!-- ===== IC1: 74LS04 ===== -->
-          <g class="ic-click" data-ic="ic1">
-            <!-- Top/Bottom DIP pins -->
-            <rect class="ic-pin-leg" x="120" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="142" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="164" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="186" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="208" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="230" y="54" width="8" height="8"/>
-            <rect class="ic-pin-leg" x="120" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="142" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="164" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="186" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="208" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="230" y="156" width="8" height="8"/>
-            <rect id="pkgIC1" class="ic-pkg" x="104" y="62" width="146" height="94" rx="5"/>
-            <path d="M 104 98 A 10 10 0 0 1 104 118" fill="#090c10" stroke="#3b4454" stroke-width="1.2"/>
-            <text x="178" y="88" text-anchor="middle" class="pcb-title">IC1: 74LS04</text>
-            <text x="178" y="104" text-anchor="middle" class="pcb-sub">HEX INVERTER (DIP-14)</text>
-            <text x="178" y="126" text-anchor="middle" class="pcb-label">p = ~btn_n</text>
-            <text x="178" y="143" text-anchor="middle" class="pcb-sub">5/6 gates active</text>
-          </g>
-
-          <!-- ===== IC2: 74LS32 ===== -->
-          <g class="ic-click" data-ic="ic2">
-            <rect class="ic-pin-leg" x="342" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="364" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="386" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="408" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="430" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="450" y="54" width="8" height="8"/>
-            <rect class="ic-pin-leg" x="342" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="364" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="386" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="408" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="430" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="450" y="156" width="8" height="8"/>
-            <rect id="pkgIC2" class="ic-pkg" x="326" y="62" width="142" height="94" rx="5"/>
-            <path d="M 326 98 A 10 10 0 0 1 326 118" fill="#090c10" stroke="#3b4454" stroke-width="1.2"/>
-            <text x="398" y="88" text-anchor="middle" class="pcb-title">IC2: 74LS32</text>
-            <text x="398" y="104" text-anchor="middle" class="pcb-sub">QUAD 2-IN OR (DIP-14)</text>
-            <text x="398" y="126" text-anchor="middle" class="pcb-label">any = |p[3:0]</text>
-            <text x="398" y="143" text-anchor="middle" class="pcb-sub">3/4 gates active</text>
-          </g>
-
-          <!-- ===== IC3: 74LS08 ===== -->
-          <g class="ic-click" data-ic="ic3">
-            <rect class="ic-pin-leg" x="558" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="580" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="602" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="624" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="646" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="666" y="54" width="8" height="8"/>
-            <rect class="ic-pin-leg" x="558" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="580" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="602" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="624" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="646" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="666" y="156" width="8" height="8"/>
-            <rect id="pkgIC3" class="ic-pkg" x="542" y="62" width="142" height="94" rx="5"/>
-            <path d="M 542 98 A 10 10 0 0 1 542 118" fill="#090c10" stroke="#3b4454" stroke-width="1.2"/>
-            <text x="614" y="88" text-anchor="middle" class="pcb-title">IC3: 74LS08</text>
-            <text x="614" y="104" text-anchor="middle" class="pcb-sub">LOCKOUT AND (DIP-14)</text>
-            <text id="svgGateState" x="614" y="126" text-anchor="middle" class="pcb-val hi">GATE: OPEN</text>
-            <text x="614" y="143" text-anchor="middle" class="pcb-sub">clk = #1(any &amp; unl)</text>
-          </g>
-
-          <!-- ===== IC4: 74LS175 ===== -->
-          <g class="ic-click" data-ic="ic4">
-            <rect class="ic-pin-leg" x="772" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="791" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="810" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="829" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="848" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="867" y="54" width="8" height="8"/><rect class="ic-pin-leg" x="886" y="54" width="8" height="8"/>
-            <rect class="ic-pin-leg" x="772" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="791" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="810" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="829" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="848" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="867" y="156" width="8" height="8"/><rect class="ic-pin-leg" x="886" y="156" width="8" height="8"/>
-            <rect id="pkgIC4" class="ic-pkg" x="760" y="62" width="146" height="94" rx="5"/>
-            <path d="M 760 98 A 10 10 0 0 1 760 118" fill="#090c10" stroke="#3b4454" stroke-width="1.2"/>
-            <text x="834" y="88" text-anchor="middle" class="pcb-title">IC4: 74LS175</text>
-            <text x="834" y="104" text-anchor="middle" class="pcb-sub">QUAD D-FF (DIP-16)</text>
-            <text id="svgLatchVal" x="834" y="126" text-anchor="middle" class="pcb-val">q = 4'b0000</text>
-            <text x="834" y="143" text-anchor="middle" class="pcb-sub">posedge clk / !rst_n</text>
-          </g>
-        </svg>
-      </div>
-
-      <!-- Compact Live Digital Register Strip -->
-      <div class="ic-strip">
-        <div class="reg-cell" style="--reg-color:#38bdf8;">
-          <div class="reg-top"><span>IC1 // 74LS04</span><span>INV</span></div>
-          <div class="reg-lines">
-            <div class="reg-kv"><span class="reg-k">btn_n[3:0]</span><span class="reg-v" id="regBtnN">4'b1111</span></div>
-            <div class="reg-kv"><span class="reg-k">p[3:0]</span><span class="reg-v" id="regP">4'b0000</span></div>
+    <!-- VIEW 4: REAL-TIME OSCILLOSCOPE / WAVEFORM -->
+    <section id="viewScope" class="view-layer" aria-label="Real-Time Waveform Oscilloscope">
+      <div class="scope-shell">
+        <div class="scope-card">
+          <div class="scope-head">
+            <div class="scope-head-left">
+              <span id="recDot" class="rec-dot"></span>
+              <span id="scopeStatus">LIVE LOGIC ANALYZER &bull; 11 CHANNELS (dump.vcd mirror)</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button id="scopePauseBtn" class="icon-pill" type="button">Pause</button>
+              <button id="scopeClearBtn" class="icon-pill" type="button">Clear</button>
+            </div>
           </div>
+          <canvas id="scopeCanvas"></canvas>
         </div>
 
-        <div class="reg-cell" style="--reg-color:#f59e0b;">
-          <div class="reg-top"><span>IC2 // 74LS32</span><span>OR</span></div>
-          <div class="reg-lines">
-            <div class="reg-kv"><span class="reg-k">any_press</span><span class="reg-v" id="regAny">0 (IDLE)</span></div>
-            <div class="reg-kv"><span class="reg-k">formula</span><span class="reg-k">|p[3:0]</span></div>
-          </div>
-        </div>
-
-        <div class="reg-cell" style="--reg-color:#f43f5e;">
-          <div class="reg-top"><span>IC3 // 74LS08</span><span>AND</span></div>
-          <div class="reg-lines">
-            <div class="reg-kv"><span class="reg-k">unlocked</span><span class="reg-v hi" id="regUnl">1 (OPEN)</span></div>
-            <div class="reg-kv"><span class="reg-k">clk_latch</span><span class="reg-v" id="regClk">0 (LOW)</span></div>
-          </div>
-        </div>
-
-        <div class="reg-cell" style="--reg-color:#30d158;">
-          <div class="reg-top"><span>IC4 // 74LS175</span><span>D-FF</span></div>
-          <div class="reg-lines">
-            <div class="reg-kv"><span class="reg-k">q[3:0]</span><span class="reg-v" id="regQ">4'b0000</span></div>
-            <div class="reg-kv"><span class="reg-k">buzzer</span><span class="reg-v" id="regBuz">0 (OFF)</span></div>
-          </div>
-        </div>
+        <div id="monitorBox" class="monitor-box"></div>
       </div>
     </section>
-
-    <!-- ==================== UNIT 4: REAL-TIME LOGIC ANALYZER (OSCILLOSCOPE) ==================== -->
-    <section class="rack-unit" aria-label="Real-Time Digital Logic Analyzer">
-      <div class="silk-head">
-        <span class="silk-title"><span class="tag-line"></span>LIVE LOGIC ANALYZER // 60 FPS TIMING CAPTURE</span>
-        <span class="silk-right">REAL-TIME EQUIVALENT OF <code>dump.vcd</code></span>
-      </div>
-
-      <div class="scope-wrap">
-        <div class="scope-toolbar">
-          <span class="scope-status"><span id="trigDot" class="trig-dot"></span><span id="scopeStateText">CAPTURING LIVE</span></span>
-          <div class="scope-btns">
-            <button id="scopePauseBtn" class="scope-btn" type="button">PAUSE</button>
-            <button id="scopeClearBtn" class="scope-btn" type="button">CLEAR</button>
-          </div>
-        </div>
-        <canvas id="logicCanvas"></canvas>
-      </div>
-
-      <div id="monitorLog" class="monitor-strip" aria-label="Verilog monitor output"></div>
-    </section>
-
-    <footer class="foot-bar">
-      <span>QL-4P HARDWARE WORKBENCH &bull; COURSE 240-228 ASSIGNMENT 2</span>
-      <span>STUDENT ID 6810110571 (SEC 02) &bull; EXACT VERILOG PARITY WITH stimulus.v</span>
-    </footer>
   </main>
 
-  <!-- ==================== MODAL: LOGIC & 4-IC PINOUT DATASHEET ==================== -->
-  <div id="infoModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 id="modalTitle">DATASHEET &amp; HARDWARE REFERENCE // QL-4P</h2>
-        <button id="closeModalBtn" class="modal-x" type="button" aria-label="Close">&times;</button>
-      </div>
-      <div class="modal-tabs" role="tablist">
-        <button class="m-tab active" type="button" role="tab" data-tab="logic" aria-selected="true">OPERATING LOGIC</button>
-        <button class="m-tab" type="button" role="tab" data-tab="pinout" aria-selected="false">4-IC PINOUT TABLE</button>
-      </div>
-      <div class="modal-content">
-        <div id="panel-logic" class="m-panel active">
-          <ul class="spec-list">
-            <li><strong>IC1 (74LS04 — Hex Inverter):</strong> ปุ่มผู้เล่นเป็น Active-Low (ปกติ <code>1</code>, กด = <code>0</code>) แปลงเป็น <code>p[3:0] = ~btn_n</code> และใช้อินเวอร์เตอร์ตัวที่ 5 ขับ <code>buzzer = ~unlocked</code></li>
-            <li><strong>IC2 (74LS32 — Quad 2-In OR):</strong> รวมปุ่มทั้งหมด 3 เกตได้ <code>any_press = p[0] | p[1] | p[2] | p[3]</code> เป็น <code>1</code> ทันทีเมื่อมีผู้เล่นกด</li>
-            <li><strong>IC3 (74LS08 — Quad 2-In AND):</strong> ตรวจ <code>unlocked = ~q[0]&amp;~q[1]&amp;~q[2]&amp;~q[3]</code> จากขา <code>Q&#772;</code> ของ 74LS175 แล้วสร้าง <code>clk_latch = #1(any_press &amp; unlocked)</code> ป้องกัน Race Condition ระหว่างขา D กับ CLK</li>
-            <li><strong>IC4 (74LS175 — Quad D Flip-Flop):</strong> จับค่า <code>p[3:0]</code> ที่ <code>posedge clk_latch</code> ออก <code>led[3:0]</code> แล้วล็อกระบบทันที (<code>unlocked=0</code> &rarr; <code>clk_latch=0</code>) จนกว่าพิธีกรจะกด <code>RESET</code> (<code>rst_n=0</code> แบบ Async Clear)</li>
-          </ul>
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>Case</th><th>rst_n</th><th>btn_n[3:0]</th><th>unlocked</th><th>clk_latch</th><th>led[3:0]</th><th>buzzer</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>1. Init Reset</td><td><code>0 &rarr; 1</code></td><td><code>1111</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0000</code></td><td><code>0</code></td></tr>
-                <tr><td>2. P1 First</td><td><code>1</code></td><td><code>1110</code></td><td><code>1 &rarr; 0</code></td><td><code>0 &rarr; 1 &rarr; 0</code></td><td><code>0001</code></td><td><code>1</code></td></tr>
-                <tr><td>3. P2/P3 Interrupt</td><td><code>1</code></td><td><code>1101 / 1011</code></td><td><code>0</code></td><td><code>0 (Blocked)</code></td><td><code>0001 (Held)</code></td><td><code>1</code></td></tr>
-                <tr><td>4. Host Reset</td><td><code>0</code></td><td><code>1111</code></td><td><code>1</code></td><td><code>0</code></td><td><code>0000</code></td><td><code>0</code></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+  <!-- ================= FLOATING BOTTOM DOCK ================= -->
+  <div class="bottom-stack">
+    <!-- Quick Player + Reset Toolbar -->
+    <div id="triggerDock" class="trigger-dock" aria-label="Quick Player Controls">
+      <button class="p-dot-btn" id="dockP0" type="button" style="--rgb:var(--p1-rgb);">P1</button>
+      <button class="p-dot-btn" id="dockP1" type="button" style="--rgb:var(--p2-rgb); --lit-fg:#111;">P2</button>
+      <button class="p-dot-btn" id="dockP2" type="button" style="--rgb:var(--p3-rgb); --lit-fg:#051a0c;">P3</button>
+      <button class="p-dot-btn" id="dockP3" type="button" style="--rgb:var(--p4-rgb); --lit-fg:#1c0b02;">P4</button>
+      <span class="dock-sep"></span>
+      <button class="reset-pill" id="dockReset" type="button">Reset</button>
+    </div>
 
-        <div id="panel-pinout" class="m-panel">
-          <div class="tbl-wrap">
-            <table>
-              <thead>
-                <tr><th>IC</th><th>Package / Power</th><th>Pin Assignment</th><th>Usage</th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>IC1: 74LS04</strong><br/>Hex Inverter</td>
-                  <td>DIP-14<br/><code>VCC=14, GND=7</code></td>
-                  <td>
-                    <code>1A(1)&rarr;1Y(2)</code>: btn_n[0]&rarr;p[0]<br/>
-                    <code>2A(3)&rarr;2Y(4)</code>: btn_n[1]&rarr;p[1]<br/>
-                    <code>3A(5)&rarr;3Y(6)</code>: btn_n[2]&rarr;p[2]<br/>
-                    <code>4A(9)&rarr;4Y(8)</code>: btn_n[3]&rarr;p[3]<br/>
-                    <code>5A(11)&rarr;5Y(10)</code>: unlocked&rarr;buzzer
-                  </td>
-                  <td>5 / 6</td>
-                </tr>
-                <tr>
-                  <td><strong>IC2: 74LS32</strong><br/>Quad 2-In OR</td>
-                  <td>DIP-14<br/><code>VCC=14, GND=7</code></td>
-                  <td>
-                    <code>1A(1),1B(2)&rarr;1Y(3)</code>: p[0] | p[1]<br/>
-                    <code>2A(4),2B(5)&rarr;2Y(6)</code>: p[2] | p[3]<br/>
-                    <code>3A(9),3B(10)&rarr;3Y(8)</code>: any_press
-                  </td>
-                  <td>3 / 4</td>
-                </tr>
-                <tr>
-                  <td><strong>IC3: 74LS08</strong><br/>Quad 2-In AND</td>
-                  <td>DIP-14<br/><code>VCC=14, GND=7</code></td>
-                  <td>
-                    <code>1A(1),1B(2)&rarr;1Y(3)</code>: Q&#772;[0] &amp; Q&#772;[1]<br/>
-                    <code>2A(4),2B(5)&rarr;2Y(6)</code>: Q&#772;[2] &amp; Q&#772;[3]<br/>
-                    <code>3A(9),3B(10)&rarr;3Y(8)</code>: unlocked<br/>
-                    <code>4A(12),4B(13)&rarr;4Y(11)</code>: clk_latch
-                  </td>
-                  <td>4 / 4</td>
-                </tr>
-                <tr>
-                  <td><strong>IC4: 74LS175</strong><br/>Quad D-FF</td>
-                  <td>DIP-16<br/><code>VCC=16, GND=8</code></td>
-                  <td>
-                    <code>CLR&#772;(1)</code>: rst_n &bull; <code>CLK(9)</code>: clk_latch<br/>
-                    <code>1D(4), 2D(5), 3D(12), 4D(13)</code>: p[0..3]<br/>
-                    <code>1Q(2), 2Q(7), 3Q(10), 4Q(15)</code>: led[0..3]<br/>
-                    <code>1Q&#772;(3), 2Q&#772;(6), 3Q&#772;(11), 4Q&#772;(14)</code>: &rarr; IC3
-                  </td>
-                  <td>4 / 4</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+    <!-- Mode Switcher Pill -->
+    <nav class="mode-dock" aria-label="View Mode Switcher">
+      <button class="mode-tab active" data-view="view3d" type="button"><i data-lucide="box"></i><span>3D Console</span></button>
+      <button class="mode-tab" data-view="viewStage" type="button"><i data-lucide="sparkles"></i><span>Stage</span></button>
+      <button class="mode-tab" data-view="viewNodes" type="button"><i data-lucide="git-branch"></i><span>4-IC Circuit</span></button>
+      <button class="mode-tab" data-view="viewScope" type="button"><i data-lucide="activity"></i><span>Waveform</span></button>
+    </nav>
+  </div>
+
+  <!-- ================= PINOUT & LOGIC DATASHEET MODAL ================= -->
+  <div id="pinoutModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalHeading">4-IC Hardware Pinout &amp; Logic Specification (240-228)</h2>
+        <button id="closePinoutBtn" class="modal-close" type="button" aria-label="Close"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+      </div>
+      <div class="modal-body">
+        <p>จำลองตรรกะตรงกับโมดูล <code>quiz_lockout_4p (led, buzzer, btn_n, rst_n)</code> ใน <code>stimulus.v</code> 100% — เมื่อผู้เล่นคนแรกกดปุ่ม <code>clk_latch</code> จะยิงขอบขาขึ้นให้ <code>74LS175</code> จำค่าทันที ทำให้ <code>unlocked = 0</code> ปิดประตู <code>74LS08</code> ป้องกันการกดแทรกจนกว่าจะกด <code>RESET</code></p>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>IC</th><th>Package</th><th>Pin Mapping</th><th>Function</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>IC1: 74LS04</strong></td>
+                <td>DIP-14<br/><code>VCC 14 / GND 7</code></td>
+                <td><code>1A(1)→1Y(2)</code>..<code>4A(9)→4Y(8)</code>: btn_n→p<br/><code>5A(11)→5Y(10)</code>: unlocked→buzzer</td>
+                <td>กลับ Active-Low เป็น High + ขับ Buzzer</td>
+              </tr>
+              <tr>
+                <td><strong>IC2: 74LS32</strong></td>
+                <td>DIP-14<br/><code>VCC 14 / GND 7</code></td>
+                <td><code>1Y(3)</code>=p[0]|p[1], <code>2Y(6)</code>=p[2]|p[3]<br/><code>3Y(8)</code>=any_press</td>
+                <td>รวมสัญญาณปุ่มกดทั้ง 4 คน</td>
+              </tr>
+              <tr>
+                <td><strong>IC3: 74LS08</strong></td>
+                <td>DIP-14<br/><code>VCC 14 / GND 7</code></td>
+                <td><code>1Y,2Y→3Y(8)</code>: unlocked = &amp;(~q)<br/><code>4Y(11)</code>: clk_latch = #1(any &amp; unl)</td>
+                <td>ตรวจสอบการปลดล็อกและสร้าง Clock</td>
+              </tr>
+              <tr>
+                <td><strong>IC4: 74LS175</strong></td>
+                <td>DIP-16<br/><code>VCC 16 / GND 8</code></td>
+                <td><code>CLR̄(1)</code>=rst_n, <code>CLK(9)</code>=clk_latch<br/><code>D(4,5,12,13)</code>=p, <code>Q(2,7,10,15)</code>=led<br/><code>Q̄(3,6,11,14)</code>→IC3</td>
+                <td>จำค่าผู้ชนะคนแรก + Async Clear</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    (() => {
-      "use strict";
+  <!-- ================= APPLICATION MODULE ================= -->
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-      // =========================================================================
-      // 1. Hardware Core — 100% Exact Parity with quiz_lockout_4p (stimulus.v)
-      // =========================================================================
-      const hw = {
-        btn_n: [1, 1, 1, 1],
-        rst_n: 1,
-        p: [0, 0, 0, 0],
-        any_press: 0,
-        q: [0, 0, 0, 0],
-        unlocked: 1,
-        clk_latch: 0,
-        buzzer: 0,
-        prev_clk_latch: 0,
-      };
+    if (window.lucide) window.lucide.createIcons();
 
-      const hold = {
-        p: [
-          { ptr: false, key: false, demo: false },
-          { ptr: false, key: false, demo: false },
-          { ptr: false, key: false, demo: false },
-          { ptr: false, key: false, demo: false },
-        ],
-        rst: { ptr: false, key: false, demo: false },
-      };
+    // =========================================================================
+    // 1. Hardware Core — 100% Parity with quiz_lockout_4p in stimulus.v
+    // =========================================================================
+    const COLORS = ["#ff3b30", "#ffd60a", "#30d158", "#ff9f0a"];
+    const RGBS   = ["255, 59, 48", "255, 214, 10", "48, 209, 88", "255, 159, 10"];
 
-      let clkPulseVisual = false;
-      let clkPulseTimer = null;
-      let logSeq = 0;
+    const hw = {
+      btn_n: [1, 1, 1, 1],
+      rst_n: 1,
+      p: [0, 0, 0, 0],
+      any_press: 0,
+      q: [0, 0, 0, 0],
+      unlocked: 1,
+      clk_latch: 0,
+      buzzer: 0,
+      prev_clk_latch: 0,
+    };
 
-      // Quiz Reaction Timer State
-      let reactionState = "idle"; // idle | countdown | armed | done
-      let reactionGoTs = 0;
-      let reactionTimers = [];
+    const hold = {
+      p: [
+        { ptr: false, key: false, demo: false },
+        { ptr: false, key: false, demo: false },
+        { ptr: false, key: false, demo: false },
+        { ptr: false, key: false, demo: false },
+      ],
+      rst: { ptr: false, key: false, demo: false },
+    };
 
-      // Auto-Demo (6 stimulus.v cases) State
-      let demoRunning = false;
-      let demoTimers = [];
+    let currentView = "view3d";
+    let clkPulseVisual = false;
+    let clkPulseTimer = null;
+    let toastTimer = null;
+    let logSeq = 0;
+    let demoRunning = false;
+    let demoTimers = [];
 
-      // =========================================================================
-      // 2. Pro Multi-Layer Web Audio Hardware Sound Synthesizer
-      // =========================================================================
-      let audioCtx = null;
-      let audioUnlocked = false;
-      let isMuted = false;
-      let sfxMode = "horn"; // "horn" (Game Show Horn) | "piezo" (Real 5V Active Piezo)
-      let buzzInterval = null;
-      let activeBuzzNodes = [];
+    const fmt4 = (a) => `${a[3]}${a[2]}${a[1]}${a[0]}`;
+    const calcUnlocked = (q) => (~q[0] & 1) & (~q[1] & 1) & (~q[2] & 1) & (~q[3] & 1);
+    const getWinners = () => [0, 1, 2, 3].filter((i) => hw.q[i] === 1);
 
-      function unlockAudio() {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-        if (!audioUnlocked && audioCtx) {
-          try {
-            const b = audioCtx.createBuffer(1, 1, 22050);
-            const s = audioCtx.createBufferSource();
-            s.buffer = b;
-            s.connect(audioCtx.destination);
-            s.start(0);
-            audioUnlocked = true;
-          } catch (_) {}
+    // =========================================================================
+    // 2. Studio Audio Engine (Tone.js + Web Audio Safeguard)
+    // =========================================================================
+    let audioReady = false;
+    let isMuted = false;
+    let sfxMode = "horn"; // "horn" | "piezo"
+    let buzzLoop = null;
+    let hornSynth = null;
+    let piezoSynth = null;
+    let clickSynth = null;
+    let thudSynth = null;
+    let chimeSynth = null;
+
+    async function ensureAudio() {
+      if (typeof Tone === "undefined") return;
+      try {
+        if (Tone.context.state !== "running") await Tone.start();
+        if (!audioReady) {
+          const master = new Tone.Volume(-6).toDestination();
+
+          // Punchy broadcast quiz show brass/synth horn
+          const filter = new Tone.Filter(2400, "lowpass").connect(master);
+          hornSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "sawtooth" },
+            envelope: { attack: 0.008, decay: 0.16, sustain: 0.35, release: 0.25 },
+          }).connect(filter);
+          hornSynth.volume.value = -8;
+
+          // Authentic 5V breadboard active piezo (2.55 kHz resonant)
+          const piezoBP = new Tone.Filter({ frequency: 2550, type: "bandpass", Q: 2.8 }).connect(master);
+          piezoSynth = new Tone.Synth({
+            oscillator: { type: "square" },
+            envelope: { attack: 0.006, decay: 0.05, sustain: 0.8, release: 0.04 },
+          }).connect(piezoBP);
+          piezoSynth.volume.value = -10;
+
+          // Crisp mechanical PBT key click
+          const clickHP = new Tone.Filter(1900, "bandpass").connect(master);
+          clickSynth = new Tone.NoiseSynth({
+            noise: { type: "white" },
+            envelope: { attack: 0.001, decay: 0.015, sustain: 0 },
+          }).connect(clickHP);
+          clickSynth.volume.value = -8;
+
+          // Blocked lockout reject thud
+          thudSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.04,
+            octaves: 2.5,
+            envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.05 },
+          }).connect(master);
+          thudSynth.volume.value = -6;
+
+          // Clean reset ready ping
+          chimeSynth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.005, decay: 0.14, sustain: 0, release: 0.1 },
+          }).connect(master);
+          chimeSynth.volume.value = -10;
+
+          audioReady = true;
         }
+      } catch (_) {}
+    }
+
+    function playClick() {
+      if (isMuted || !audioReady || !clickSynth) return;
+      try { clickSynth.triggerAttackRelease("32n"); } catch (_) {}
+    }
+
+    function playBlockedSound() {
+      if (isMuted || !audioReady || !thudSynth) return;
+      try { thudSynth.triggerAttackRelease("D2", "16n"); } catch (_) {}
+    }
+
+    function playResetSound() {
+      if (isMuted || !audioReady || !chimeSynth) return;
+      try {
+        const now = Tone.now();
+        chimeSynth.triggerAttackRelease("C5", "32n", now);
+        chimeSynth.triggerAttackRelease("G5", "16n", now + 0.055);
+      } catch (_) {}
+    }
+
+    function stopBuzzerSound() {
+      if (buzzLoop) {
+        clearInterval(buzzLoop);
+        buzzLoop = null;
       }
+      try {
+        hornSynth?.releaseAll();
+        piezoSynth?.triggerRelease();
+      } catch (_) {}
+    }
 
-      function haptic(pattern) {
-        if (navigator.vibrate) {
-          try { navigator.vibrate(pattern); } catch (_) {}
-        }
-      }
-
-      // Crisp micro-switch tactile snap sound
-      function playSwitchClick(isPress = true) {
-        if (isMuted || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const bufLen = Math.floor(audioCtx.sampleRate * 0.016);
-        const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < bufLen; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
-        }
-        const noise = audioCtx.createBufferSource();
-        noise.buffer = buf;
-
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.setValueAtTime(isPress ? 2200 : 1650, now);
-        bp.Q.setValueAtTime(2.2, now);
-
-        const g = audioCtx.createGain();
-        g.gain.setValueAtTime(isPress ? 0.16 : 0.09, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
-
-        noise.connect(bp);
-        bp.connect(g);
-        g.connect(audioCtx.destination);
-        noise.start(now);
-      }
-
-      // Blocked interrupt muted thud (when locked out)
-      function playBlockedThud() {
-        if (isMuted || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.exponentialRampToValueAtTime(72, now + 0.12);
-
-        const lp = audioCtx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.setValueAtTime(420, now);
-
-        g.gain.setValueAtTime(0.14, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-
-        osc.connect(lp);
-        lp.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.14);
-      }
-
-      // Clean electromagnetic relay clack + ready ping on Reset
-      function playResetChime() {
-        if (isMuted || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.07);
-        g.gain.setValueAtTime(0.09, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.13);
-      }
-
-      // Countdown tick for Reaction Quiz Timer
-      function playCountdownBeep(isGo = false) {
-        if (isMuted || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(isGo ? 1174.66 : 587.33, now);
-        g.gain.setValueAtTime(isGo ? 0.15 : 0.09, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + (isGo ? 0.22 : 0.09));
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + (isGo ? 0.24 : 0.1));
-      }
-
-      // Initial TV Game-Show Latch Fanfare / Punch
-      function playLatchPunch() {
-        if (isMuted || !audioCtx) return;
-        const now = audioCtx.currentTime;
+    function fireBuzzerPulse(isInitial = false) {
+      if (isMuted || !audioReady || hw.buzzer !== 1) return;
+      try {
         if (sfxMode === "horn") {
-          // Punchy TV Quiz Show Brass Buzzer chord (C5 + G5 slight detune)
-          const freqs = [523.25, 526.5, 783.99];
-          freqs.forEach((f) => {
-            const osc = audioCtx.createOscillator();
-            const lp = audioCtx.createBiquadFilter();
-            const g = audioCtx.createGain();
-            osc.type = "sawtooth";
-            osc.frequency.setValueAtTime(f, now);
-            lp.type = "lowpass";
-            lp.frequency.setValueAtTime(2800, now);
-            lp.frequency.exponentialRampToValueAtTime(1100, now + 0.32);
-
-            g.gain.setValueAtTime(0.001, now);
-            g.gain.linearRampToValueAtTime(0.065, now + 0.012);
-            g.gain.setValueAtTime(0.055, now + 0.22);
-            g.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
-
-            osc.connect(lp);
-            lp.connect(g);
-            g.connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + 0.38);
-            activeBuzzNodes.push({ osc, g });
-          });
-        } else {
-          playPiezoPulse();
-        }
-      }
-
-      // Continuous/rhythmic buzzer pulse while latched
-      function playPiezoPulse() {
-        if (isMuted || !audioCtx || hw.buzzer !== 1) return;
-        const now = audioCtx.currentTime;
-        const osc1 = audioCtx.createOscillator();
-        const osc2 = audioCtx.createOscillator();
-        const bp = audioCtx.createBiquadFilter();
-        const g = audioCtx.createGain();
-
-        if (sfxMode === "piezo") {
-          // Authentic 5V Active Piezo ~2.55 kHz resonant buzz
-          osc1.type = "square";
-          osc1.frequency.setValueAtTime(2550, now);
-          osc2.type = "sine";
-          osc2.frequency.setValueAtTime(2562, now);
-          bp.type = "bandpass";
-          bp.frequency.setValueAtTime(2600, now);
-          bp.Q.setValueAtTime(3.0, now);
-          g.gain.setValueAtTime(0.0008, now);
-          g.gain.linearRampToValueAtTime(0.055, now + 0.01);
-          g.gain.setValueAtTime(0.055, now + 0.2);
-          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
-        } else {
-          // Game Show rhythmic confirmation beep
-          osc1.type = "triangle";
-          osc1.frequency.setValueAtTime(784, now);
-          osc2.type = "sine";
-          osc2.frequency.setValueAtTime(1046.5, now);
-          bp.type = "lowpass";
-          bp.frequency.setValueAtTime(2200, now);
-          g.gain.setValueAtTime(0.0008, now);
-          g.gain.linearRampToValueAtTime(0.06, now + 0.012);
-          g.gain.setValueAtTime(0.05, now + 0.14);
-          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.20);
-        }
-
-        osc1.connect(bp);
-        osc2.connect(bp);
-        bp.connect(g);
-        g.connect(audioCtx.destination);
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(now + 0.25);
-        osc2.stop(now + 0.25);
-        activeBuzzNodes.push({ osc: osc1, g }, { osc: osc2, g });
-      }
-
-      function stopAllBuzzerAudio() {
-        if (buzzInterval) {
-          clearInterval(buzzInterval);
-          buzzInterval = null;
-        }
-        if (audioCtx && activeBuzzNodes.length) {
-          const now = audioCtx.currentTime;
-          activeBuzzNodes.forEach(({ osc, g }) => {
-            try {
-              g.gain.cancelScheduledValues(now);
-              g.gain.setTargetAtTime(0.0001, now, 0.01);
-              osc.stop(now + 0.03);
-            } catch (_) {}
-          });
-        }
-        activeBuzzNodes = [];
-      }
-
-      function syncBuzzerAudio(justLatched = false) {
-        if (hw.buzzer === 1 && !isMuted) {
-          unlockAudio();
-          if (justLatched) {
-            stopAllBuzzerAudio();
-            playLatchPunch();
-            buzzInterval = setInterval(playPiezoPulse, 480);
-          } else if (!buzzInterval) {
-            playPiezoPulse();
-            buzzInterval = setInterval(playPiezoPulse, 480);
+          if (isInitial) {
+            hornSynth.triggerAttackRelease(["C5", "G5"], "8n");
+          } else {
+            hornSynth.triggerAttackRelease(["G5"], "16n");
           }
         } else {
-          stopAllBuzzerAudio();
+          piezoSynth.triggerAttackRelease(2550, "8n");
+        }
+      } catch (_) {}
+    }
+
+    function syncAudio(justLatched = false) {
+      if (hw.buzzer === 1 && !isMuted) {
+        ensureAudio().then(() => {
+          if (hw.buzzer !== 1 || isMuted) return;
+          if (justLatched) {
+            stopBuzzerSound();
+            fireBuzzerPulse(true);
+            buzzLoop = setInterval(() => fireBuzzerPulse(false), 520);
+          } else if (!buzzLoop) {
+            fireBuzzerPulse(false);
+            buzzLoop = setInterval(() => fireBuzzerPulse(false), 520);
+          }
+        });
+      } else {
+        stopBuzzerSound();
+      }
+    }
+
+    function haptic(pat) {
+      if (navigator.vibrate) try { navigator.vibrate(pat); } catch (_) {}
+    }
+
+    // =========================================================================
+    // 3. Toast Notifications
+    // =========================================================================
+    const toastEl = document.getElementById("toast");
+    function showToast(msg, variant = "", duration = 2600) {
+      toastEl.textContent = msg;
+      toastEl.className = `toast show ${variant}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), duration);
+    }
+
+    // =========================================================================
+    // 4. Three.js 3D Interactive Hardware Console (Concept 1)
+    // =========================================================================
+    let threeReady = false;
+    let scene, camera, renderer, controls, raycaster, pointerVec;
+    let btnMeshes = [];
+    let btnBaseY = [];
+    let btnMaterials = [];
+    let btnPointLight = null;
+    let resetMesh = null;
+    let resetBaseY = 0;
+    let piezoGrille = null;
+    let oledCanvas, oledCtx, oledTexture;
+    let consoleGroup = null;
+    const pointerDownPos = { x: 0, y: 0 };
+    let active3DTarget = null;
+
+    function createBrushedMetalTextures() {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext("2d");
+      g.fillStyle = "#b8bcc2";
+      g.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y++) {
+        const v = 172 + Math.floor((Math.random() - 0.5) * 26);
+        g.fillStyle = `rgb(${v},${v + 1},${v + 3})`;
+        g.fillRect(0, y, 512, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+
+    function createRoundedRectShape(w, h, r) {
+      const s = new THREE.Shape();
+      const x = -w / 2, y = -h / 2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y);
+      s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r);
+      s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h);
+      s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r);
+      s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    function createLabelTexture(text, color = "#3a3d45") {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 96;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, 256, 96);
+      g.fillStyle = color;
+      g.font = "700 44px 'Space Grotesk', sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(text, 128, 48);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+
+    function draw3DOled() {
+      if (!oledCtx || !oledTexture) return;
+      const w = oledCanvas.width, h = oledCanvas.height;
+      oledCtx.fillStyle = "#08090c";
+      oledCtx.fillRect(0, 0, w, h);
+
+      // Subtle glossy top band
+      const grad = oledCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(255,255,255,0.06)");
+      grad.addColorStop(0.45, "rgba(255,255,255,0.01)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      oledCtx.fillStyle = grad;
+      oledCtx.fillRect(0, 0, w, h);
+
+      const winners = getWinners();
+      let mainText = "READY  —  UNLOCKED";
+      let textColor = "#e5e7eb";
+      let glowColor = "rgba(48, 209, 88, 0.45)";
+
+      if (hw.rst_n === 0) {
+        mainText = "RESETTING...";
+        textColor = "#7dd3fc";
+        glowColor = "rgba(56, 189, 248, 0.6)";
+      } else if (winners.length > 0) {
+        const wStr = winners.map((i) => `P${i + 1}`).join("&");
+        mainText = `LOCKED — WINNER: ${wStr}`;
+        textColor = "#ffffff";
+        glowColor = `rgba(${RGBS[winners[0]]}, 0.75)`;
+      }
+
+      oledCtx.save();
+      oledCtx.shadowColor = glowColor;
+      oledCtx.shadowBlur = 18;
+      oledCtx.fillStyle = textColor;
+      oledCtx.font = "600 58px 'JetBrains Mono', monospace";
+      oledCtx.textAlign = "center";
+      oledCtx.textBaseline = "middle";
+      oledCtx.fillText(mainText, w / 2, h / 2 + 2);
+      oledCtx.restore();
+
+      oledTexture.needsUpdate = true;
+    }
+
+    function initThreeJS() {
+      const wrap = document.getElementById("threeCanvasWrap");
+      try {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(34, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 100);
+        camera.position.set(0.3, 5.4, 7.6);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        wrap.appendChild(renderer.domElement);
+
+        // Studio HDRI reflections via RoomEnvironment
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.72;
+
+        // Soft studio key + fill lights
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+        keyLight.position.set(5.5, 9.5, 5.0);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.camera.near = 2;
+        keyLight.shadow.camera.far = 22;
+        keyLight.shadow.camera.left = -6;
+        keyLight.shadow.camera.right = 6;
+        keyLight.shadow.camera.top = 5;
+        keyLight.shadow.camera.bottom = -5;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xcbd5e1, 0.55);
+        rimLight.position.set(-6, 4, -5);
+        scene.add(rimLight);
+
+        // Shadow-catching studio tabletop
+        const table = new THREE.Mesh(
+          new THREE.PlaneGeometry(36, 36),
+          new THREE.ShadowMaterial({ opacity: 0.45 })
+        );
+        table.rotation.x = -Math.PI / 2;
+        table.position.y = -0.36;
+        table.receiveShadow = true;
+        scene.add(table);
+
+        // ===== CNC Machined Brushed Aluminum Console Body =====
+        consoleGroup = new THREE.Group();
+        scene.add(consoleGroup);
+
+        const brushTex = createBrushedMetalTextures();
+        const bodyShape = createRoundedRectShape(6.8, 3.25, 0.3);
+        const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+          depth: 0.62,
+          bevelEnabled: true,
+          bevelThickness: 0.08,
+          bevelSize: 0.07,
+          bevelSegments: 5,
+        });
+        bodyGeo.rotateX(-Math.PI / 2);
+        bodyGeo.translate(0, -0.28, 0);
+
+        const alumMat = new THREE.MeshStandardMaterial({
+          color: 0xd0d4da,
+          map: brushTex,
+          bumpMap: brushTex,
+          bumpScale: 0.006,
+          metalness: 0.78,
+          roughness: 0.28,
+        });
+        const bodyMesh = new THREE.Mesh(bodyGeo, alumMat);
+        bodyMesh.castShadow = true;
+        bodyMesh.receiveShadow = true;
+        consoleGroup.add(bodyMesh);
+
+        // 4 Tiny Machined Corner Screws
+        const screwGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.03, 16);
+        const screwMat = new THREE.MeshStandardMaterial({ color: 0x8b929d, metalness: 0.9, roughness: 0.2 });
+        [[-3.12, -1.35], [3.12, -1.35], [-3.12, 1.35], [3.12, 1.35]].forEach(([sx, sz]) => {
+          const s = new THREE.Mesh(screwGeo, screwMat);
+          s.position.set(sx, 0.425, sz);
+          consoleGroup.add(s);
+        });
+
+        // Recessed Smoked-Glass OLED Display Strip
+        oledCanvas = document.createElement("canvas");
+        oledCanvas.width = 1024;
+        oledCanvas.height = 148;
+        oledCtx = oledCanvas.getContext("2d");
+        oledTexture = new THREE.CanvasTexture(oledCanvas);
+        oledTexture.colorSpace = THREE.SRGBColorSpace;
+        draw3DOled();
+
+        const oledBezel = new THREE.Mesh(
+          new THREE.BoxGeometry(5.55, 0.05, 0.72),
+          new THREE.MeshStandardMaterial({ color: 0x0b0c10, metalness: 0.3, roughness: 0.15 })
+        );
+        oledBezel.position.set(-0.22, 0.41, -0.82);
+        consoleGroup.add(oledBezel);
+
+        const oledPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(5.42, 0.62),
+          new THREE.MeshBasicMaterial({ map: oledTexture })
+        );
+        oledPlane.rotation.x = -Math.PI / 2;
+        oledPlane.position.set(-0.22, 0.438, -0.82);
+        consoleGroup.add(oledPlane);
+
+        // ===== 4 Physical Clickable 3D Arcade Dome Buttons =====
+        const btnHex = [0xdc2626, 0xeab308, 0x16a34a, 0xea580c];
+        const btnXs = [-2.28, -0.92, 0.44, 1.80];
+
+        btnMeshes = [];
+        btnBaseY = [];
+        btnMaterials = [];
+
+        btnXs.forEach((bx, idx) => {
+          // Metallic collar ring
+          const collar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.56, 0.6, 0.12, 40),
+            new THREE.MeshStandardMaterial({ color: 0x9aa0aa, metalness: 0.85, roughness: 0.25 })
+          );
+          collar.position.set(bx, 0.46, 0.35);
+          collar.castShadow = true;
+          collar.receiveShadow = true;
+          consoleGroup.add(collar);
+
+          // Clickable Dome Cap
+          const capGroup = new THREE.Group();
+          capGroup.position.set(bx, 0.54, 0.35);
+
+          const mat = new THREE.MeshPhysicalMaterial({
+            color: btnHex[idx],
+            emissive: new THREE.Color(btnHex[idx]),
+            emissiveIntensity: 0.04,
+            roughness: 0.18,
+            metalness: 0.05,
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.12,
+          });
+
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.49, 0.18, 40), mat);
+          cyl.castShadow = true;
+          cyl.userData = { type: "player", idx };
+          capGroup.add(cyl);
+
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.36), mat);
+          dome.position.y = -0.14;
+          dome.scale.y = 0.68;
+          dome.castShadow = true;
+          dome.userData = { type: "player", idx };
+          capGroup.add(dome);
+
+          consoleGroup.add(capGroup);
+          btnMeshes.push(capGroup);
+          btnBaseY.push(0.54);
+          btnMaterials.push(mat);
+
+          // Engraved P1..P4 silkscreen label
+          const lbl = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.75, 0.28),
+            new THREE.MeshBasicMaterial({ map: createLabelTexture(`P${idx + 1}`), transparent: true })
+          );
+          lbl.rotation.x = -Math.PI / 2;
+          lbl.position.set(bx, 0.425, 1.15);
+          consoleGroup.add(lbl);
+        });
+
+        // Dynamic glowing PointLight for winning button spill on brushed aluminum!
+        btnPointLight = new THREE.PointLight(0xff3b30, 0, 5.2, 1.6);
+        btnPointLight.position.set(btnXs[0], 1.15, 0.35);
+        consoleGroup.add(btnPointLight);
+
+        // ===== Tactile Silver Circular RESET Button =====
+        const rstCollar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.26, 0.08, 32),
+          new THREE.MeshStandardMaterial({ color: 0x6b7280, metalness: 0.85, roughness: 0.3 })
+        );
+        rstCollar.position.set(2.85, 0.44, -0.35);
+        consoleGroup.add(rstCollar);
+
+        resetMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.19, 0.2, 0.14, 32),
+          new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.9, roughness: 0.18 })
+        );
+        resetMesh.position.set(2.85, 0.51, -0.35);
+        resetMesh.castShadow = true;
+        resetMesh.userData = { type: "reset" };
+        consoleGroup.add(resetMesh);
+        resetBaseY = 0.51;
+
+        const rstLbl = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.68, 0.24),
+          new THREE.MeshBasicMaterial({ map: createLabelTexture("RESET", "#4b5563"), transparent: true })
+        );
+        rstLbl.rotation.x = -Math.PI / 2;
+        rstLbl.position.set(2.85, 0.425, 0.0);
+        consoleGroup.add(rstLbl);
+
+        // ===== Gold/Brass Piezo Speaker Grille =====
+        const grilleCanvas = document.createElement("canvas");
+        grilleCanvas.width = 256;
+        grilleCanvas.height = 256;
+        const gg = grilleCanvas.getContext("2d");
+        gg.fillStyle = "#c9a44b";
+        gg.beginPath();
+        gg.arc(128, 128, 124, 0, Math.PI * 2);
+        gg.fill();
+        gg.fillStyle = "#1f190a";
+        const rings = [[0, 1], [34, 6], [68, 12], [100, 18]];
+        rings.forEach(([rad, count]) => {
+          for (let k = 0; k < count; k++) {
+            const ang = (k / count) * Math.PI * 2;
+            gg.beginPath();
+            gg.arc(128 + Math.cos(ang) * rad, 128 + Math.sin(ang) * rad, 8, 0, Math.PI * 2);
+            gg.fill();
+          }
+        });
+        const grilleTex = new THREE.CanvasTexture(grilleCanvas);
+        grilleTex.colorSpace = THREE.SRGBColorSpace;
+        piezoGrille = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.28, 0.04, 36),
+          new THREE.MeshStandardMaterial({ map: grilleTex, metalness: 0.72, roughness: 0.28 })
+        );
+        piezoGrille.position.set(2.85, 0.42, 0.56);
+        consoleGroup.add(piezoGrille);
+
+        // OrbitControls (smooth damping, constrained angle)
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enablePan = false;
+        controls.minDistance = 5.2;
+        controls.maxDistance = 13.5;
+        controls.minPolarAngle = 0.25;
+        controls.maxPolarAngle = Math.PI / 2.25;
+        controls.target.set(0, 0.2, 0.05);
+
+        // Raycaster for direct clicking on 3D buttons
+        raycaster = new THREE.Raycaster();
+        pointerVec = new THREE.Vector2();
+
+        const getHit = (clientX, clientY) => {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerVec.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointerVec.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointerVec, camera);
+          const targets = [...btnMeshes.flatMap((g) => g.children), resetMesh];
+          const hits = raycaster.intersectObjects(targets, false);
+          return hits.length ? hits[0].object.userData : null;
+        };
+
+        renderer.domElement.addEventListener("pointermove", (e) => {
+          const hit = getHit(e.clientX, e.clientY);
+          wrap.classList.toggle("hover-btn", Boolean(hit));
+        });
+
+        renderer.domElement.addEventListener("pointerdown", (e) => {
+          pointerDownPos.x = e.clientX;
+          pointerDownPos.y = e.clientY;
+          const hit = getHit(e.clientX, e.clientY);
+          if (hit) {
+            controls.enabled = false;
+            active3DTarget = hit;
+            if (demoRunning) stopAutoDemo();
+            ensureAudio();
+            playClick();
+            haptic(14);
+            if (hit.type === "player") {
+              hold.p[hit.idx].ptr = true;
+              syncInputs(`p${hit.idx}`);
+            } else if (hit.type === "reset") {
+              hold.rst.ptr = true;
+              syncInputs("reset");
+            }
+          }
+        });
+
+        const release3D = () => {
+          controls.enabled = true;
+          if (!active3DTarget) return;
+          const t = active3DTarget;
+          active3DTarget = null;
+          if (t.type === "player" && hold.p[t.idx].ptr) {
+            hold.p[t.idx].ptr = false;
+            syncInputs(`p${t.idx}_rel`);
+          } else if (t.type === "reset" && hold.rst.ptr) {
+            hold.rst.ptr = false;
+            syncInputs("reset_rel");
+          }
+        };
+        window.addEventListener("pointerup", release3D);
+        window.addEventListener("pointercancel", release3D);
+
+        // Adjust camera FOV/distance for narrow mobile screens so full 3D console fits cleanly
+        const handleResize = () => {
+          const w = wrap.clientWidth;
+          const h = Math.max(1, wrap.clientHeight);
+          camera.aspect = w / h;
+          const isNarrow = w < 640;
+          camera.fov = isNarrow ? 46 : 34;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        };
+        handleResize();
+        new ResizeObserver(handleResize).observe(wrap);
+
+        threeReady = true;
+        animate3D();
+      } catch (err) {
+        console.warn("WebGL fallback:", err);
+        switchView("viewStage");
+      }
+    }
+
+    function update3DVisuals() {
+      if (!threeReady) return;
+      draw3DOled();
+      const btnXs = [-2.28, -0.92, 0.44, 1.80];
+
+      for (let i = 0; i < 4; i++) {
+        const pressed = hw.btn_n[i] === 0;
+        const lit = hw.q[i] === 1;
+        const targetY = pressed ? btnBaseY[i] - 0.085 : btnBaseY[i];
+        if (window.gsap) {
+          gsap.to(btnMeshes[i].position, { y: targetY, duration: 0.14, ease: "power2.out", overwrite: true });
+          gsap.to(btnMaterials[i], { emissiveIntensity: lit ? 1.55 : (pressed ? 0.38 : 0.04), duration: 0.18, overwrite: true });
+        } else {
+          btnMeshes[i].position.y = targetY;
+          btnMaterials[i].emissiveIntensity = lit ? 1.55 : 0.04;
         }
       }
 
-      // =========================================================================
-      // 3. Hardware Logic Evaluation Engine (Exact stimulus.v Semantics)
-      // =========================================================================
-      const fmt4 = (a) => `${a[3]}${a[2]}${a[1]}${a[0]}`;
-      const calcUnlocked = (q) => (~q[0] & 1) & (~q[1] & 1) & (~q[2] & 1) & (~q[3] & 1);
-
-      function winnersList() {
-        const w = [];
-        for (let i = 0; i < 4; i++) if (hw.q[i] === 1) w.push(i + 1);
-        return w;
+      const rstY = hw.rst_n === 0 ? resetBaseY - 0.05 : resetBaseY;
+      if (window.gsap) {
+        gsap.to(resetMesh.position, { y: rstY, duration: 0.12, ease: "power2.out", overwrite: true });
+      } else {
+        resetMesh.position.y = rstY;
       }
 
-      function fireClkPulseVisual() {
+      const winners = getWinners();
+      if (winners.length > 0) {
+        const w = winners[0];
+        btnPointLight.position.x = btnXs[w];
+        btnPointLight.color.set(COLORS[w]);
+        if (window.gsap) gsap.to(btnPointLight, { intensity: 4.2, duration: 0.2, overwrite: true });
+        else btnPointLight.intensity = 4.2;
+      } else {
+        if (window.gsap) gsap.to(btnPointLight, { intensity: 0, duration: 0.25, overwrite: true });
+        else btnPointLight.intensity = 0;
+      }
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (!threeReady || currentView !== "view3d") return;
+      if (piezoGrille && hw.buzzer === 1) {
+        const t = performance.now() * 0.045;
+        piezoGrille.position.y = 0.42 + Math.sin(t) * 0.006;
+      } else if (piezoGrille) {
+        piezoGrille.position.y = 0.42;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 5. Interactive Pan / Zoom / Draggable 4-IC Node Canvas (Concept 2)
+    // =========================================================================
+    const nodeViewport = document.getElementById("nodeViewport");
+    const nodeWorld = document.getElementById("nodeWorld");
+    const nodeEls = {
+      ic1: document.getElementById("nodeIC1"),
+      ic2: document.getElementById("nodeIC2"),
+      ic3: document.getElementById("nodeIC3"),
+      ic4: document.getElementById("nodeIC4"),
+    };
+
+    const camNode = { x: 40, y: 80, scale: 0.92 };
+    let isPanning = false;
+    let panStart = { x: 0, y: 0, cx: 0, cy: 0 };
+    let dragNode = null;
+    let dragOffset = { x: 0, y: 0 };
+
+    function fitNodesToViewport() {
+      const vw = nodeViewport.clientWidth || window.innerWidth;
+      const vh = nodeViewport.clientHeight || window.innerHeight;
+      const scale = Math.min(1.02, Math.max(0.42, (vw - 48) / 1180));
+      camNode.scale = scale;
+      camNode.x = Math.max(16, (vw - 1180 * scale) / 2);
+      camNode.y = Math.max(70, (vh - 440 * scale) / 2 - 20);
+      applyNodeTransform();
+    }
+
+    function applyNodeTransform() {
+      nodeWorld.style.transform = `translate(${camNode.x}px, ${camNode.y}px) scale(${camNode.scale})`;
+      document.getElementById("zoomResetBtn").textContent = `${Math.round(camNode.scale * 100)}%`;
+      updateNodeEdges();
+    }
+
+    function getNodeBox(el) {
+      return {
+        x: parseFloat(el.style.left) || 0,
+        y: parseFloat(el.style.top) || 0,
+        w: el.offsetWidth || 224,
+        h: el.offsetHeight || 168,
+      };
+    }
+
+    function bezierH(x1, y1, x2, y2) {
+      const dx = Math.max(48, Math.abs(x2 - x1) * 0.48);
+      return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+    }
+
+    function updateNodeEdges() {
+      const b1 = getNodeBox(nodeEls.ic1);
+      const b2 = getNodeBox(nodeEls.ic2);
+      const b3 = getNodeBox(nodeEls.ic3);
+      const b4 = getNodeBox(nodeEls.ic4);
+
+      document.getElementById("edge-12").setAttribute("d", bezierH(b1.x + b1.w, b1.y + b1.h * 0.5, b2.x, b2.y + b2.h * 0.5));
+      document.getElementById("edge-23").setAttribute("d", bezierH(b2.x + b2.w, b2.y + b2.h * 0.5, b3.x, b3.y + b3.h * 0.5));
+      document.getElementById("edge-34").setAttribute("d", bezierH(b3.x + b3.w, b3.y + b3.h * 0.5, b4.x, b4.y + b4.h * 0.5));
+
+      // Data bus arc p[3:0] -> IC4 D[3:0] cleanly over top
+      const topY = Math.min(b1.y, b4.y) - 56;
+      document.getElementById("edge-14").setAttribute(
+        "d",
+        `M ${b1.x + b1.w} ${b1.y + b1.h * 0.5} C ${b1.x + b1.w + 40} ${topY}, ${b4.x - 40} ${topY}, ${b4.x} ${b4.y + b4.h * 0.32}`
+      );
+
+      // Feedback loop Q_bar -> IC3 unlocked cleanly underneath
+      const botY = Math.max(b3.y + b3.h, b4.y + b4.h) + 64;
+      document.getElementById("edge-fb").setAttribute(
+        "d",
+        `M ${b4.x + b4.w * 0.5} ${b4.y + b4.h} L ${b4.x + b4.w * 0.5} ${botY} L ${b3.x + b3.w * 0.5} ${botY} L ${b3.x + b3.w * 0.5} ${b3.y + b3.h}`
+      );
+    }
+
+    // Pan & Drag wiring
+    Object.values(nodeEls).forEach((el) => {
+      el.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        dragNode = el;
+        const b = getNodeBox(el);
+        dragOffset.x = e.clientX / camNode.scale - b.x;
+        dragOffset.y = e.clientY / camNode.scale - b.y;
+      });
+    });
+
+    nodeViewport.addEventListener("pointerdown", (e) => {
+      isPanning = true;
+      panStart = { x: e.clientX, y: e.clientY, cx: camNode.x, cy: camNode.y };
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (dragNode) {
+        dragNode.style.left = `${e.clientX / camNode.scale - dragOffset.x}px`;
+        dragNode.style.top = `${e.clientY / camNode.scale - dragOffset.y}px`;
+        updateNodeEdges();
+      } else if (isPanning) {
+        camNode.x = panStart.cx + (e.clientX - panStart.x);
+        camNode.y = panStart.cy + (e.clientY - panStart.y);
+        applyNodeTransform();
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      dragNode = null;
+      isPanning = false;
+    });
+
+    nodeViewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      camNode.scale = Math.min(1.6, Math.max(0.38, camNode.scale * factor));
+      applyNodeTransform();
+    }, { passive: false });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      camNode.scale = Math.min(1.6, camNode.scale * 1.15);
+      applyNodeTransform();
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      camNode.scale = Math.max(0.38, camNode.scale * 0.86);
+      applyNodeTransform();
+    });
+    document.getElementById("zoomResetBtn").addEventListener("click", fitNodesToViewport);
+
+    function fireNodePulseOrb() {
+      const path = document.getElementById("edge-34");
+      const orb = document.getElementById("edgePulseOrb");
+      if (!path || !orb || !path.getTotalLength) return;
+      const len = path.getTotalLength();
+      const obj = { t: 0 };
+      orb.style.opacity = "1";
+      if (window.gsap) {
+        gsap.to(obj, {
+          t: 1,
+          duration: 0.42,
+          ease: "power2.out",
+          onUpdate: () => {
+            const pt = path.getPointAtLength(obj.t * len);
+            orb.setAttribute("cx", pt.x);
+            orb.setAttribute("cy", pt.y);
+          },
+          onComplete: () => { orb.style.opacity = "0"; },
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. Real-Time 60 FPS Oscilloscope / Logic Analyzer (View 4)
+    // =========================================================================
+    const scopeCanvas = document.getElementById("scopeCanvas");
+    const sctx = scopeCanvas.getContext("2d");
+    const MAX_S = 240;
+    const samples = [];
+    let scopePaused = false;
+    let clkSpikeFrames = 0;
+
+    for (let i = 0; i < MAX_S; i++) {
+      samples.push({ rst_n: 1, b0: 1, b1: 1, b2: 1, b3: 1, clk: 0, l0: 0, l1: 0, l2: 0, l3: 0, buz: 0 });
+    }
+
+    function pushSample(forceClk = false) {
+      if (forceClk) clkSpikeFrames = 3;
+      const cVal = clkSpikeFrames > 0 ? 1 : hw.clk_latch;
+      if (clkSpikeFrames > 0) clkSpikeFrames--;
+      samples.push({
+        rst_n: hw.rst_n,
+        b0: hw.btn_n[0], b1: hw.btn_n[1], b2: hw.btn_n[2], b3: hw.btn_n[3],
+        clk: cVal,
+        l0: hw.q[0], l1: hw.q[1], l2: hw.q[2], l3: hw.q[3],
+        buz: hw.buzzer,
+      });
+      if (samples.length > MAX_S) samples.shift();
+    }
+
+    const CH = [
+      { k: "rst_n", l: "rst_n",    c: "#38bdf8", lo: true },
+      { k: "b0",    l: "btn_n[0]", c: "#ff5c52", lo: true },
+      { k: "b1",    l: "btn_n[1]", c: "#ffd60a", lo: true },
+      { k: "b2",    l: "btn_n[2]", c: "#30d158", lo: true },
+      { k: "b3",    l: "btn_n[3]", c: "#ff9f0a", lo: true },
+      { k: "clk",   l: "clk_lat",  c: "#7dd3fc", lo: false },
+      { k: "l0",    l: "led[0]",   c: "#ff3b30", lo: false },
+      { k: "l1",    l: "led[1]",   c: "#ffd60a", lo: false },
+      { k: "l2",    l: "led[2]",   c: "#30d158", lo: false },
+      { k: "l3",    l: "led[3]",   c: "#ff9f0a", lo: false },
+      { k: "buz",   l: "buzzer",   c: "#f43f5e", lo: false },
+    ];
+
+    function drawScope() {
+      if (currentView !== "viewScope") return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = scopeCanvas.clientWidth;
+      const h = scopeCanvas.clientHeight;
+      if (!w || !h) return;
+      if (scopeCanvas.width !== Math.round(w * dpr) || scopeCanvas.height !== Math.round(h * dpr)) {
+        scopeCanvas.width = Math.round(w * dpr);
+        scopeCanvas.height = Math.round(h * dpr);
+      }
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sctx.fillStyle = "#0a0a0d";
+      sctx.fillRect(0, 0, w, h);
+
+      const lw = 72;
+      const pw = Math.max(40, w - lw - 10);
+      const rh = h / CH.length;
+
+      sctx.strokeStyle = "rgba(255,255,255,0.05)";
+      sctx.lineWidth = 1;
+      for (let g = 0; g <= 10; g++) {
+        const gx = lw + (pw * g) / 10;
+        sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, h); sctx.stroke();
+      }
+
+      sctx.font = "600 10.5px 'JetBrains Mono', monospace";
+      sctx.textBaseline = "middle";
+
+      CH.forEach((ch, i) => {
+        const y0 = i * rh;
+        const hi = y0 + rh * 0.22;
+        const lo = y0 + rh * 0.78;
+        sctx.strokeStyle = "rgba(255,255,255,0.04)";
+        sctx.beginPath(); sctx.moveTo(0, y0 + rh); sctx.lineTo(w, y0 + rh); sctx.stroke();
+
+        sctx.fillStyle = ch.c;
+        sctx.fillText(ch.l, 8, y0 + rh * 0.52);
+
+        const dx = pw / (MAX_S - 1);
+        sctx.fillStyle = ch.c + "20";
+        for (let k = 0; k < samples.length - 1; k++) {
+          const v = samples[k][ch.k];
+          if (ch.lo ? v === 0 : v === 1) sctx.fillRect(lw + k * dx, hi, dx + 0.6, lo - hi);
+        }
+
+        sctx.strokeStyle = ch.c;
+        sctx.lineWidth = 1.75;
+        sctx.beginPath();
+        for (let k = 0; k < samples.length; k++) {
+          const x = lw + k * dx;
+          const y = samples[k][ch.k] === 1 ? hi : lo;
+          if (k === 0) sctx.moveTo(x, y);
+          else {
+            const py = samples[k - 1][ch.k] === 1 ? hi : lo;
+            if (py !== y) sctx.lineTo(x, py);
+            sctx.lineTo(x, y);
+          }
+        }
+        sctx.stroke();
+      });
+    }
+
+    let lastTick = 0;
+    function scopeLoop(ts) {
+      if (!scopePaused && ts - lastTick >= 42) {
+        lastTick = ts;
+        pushSample(false);
+      }
+      drawScope();
+      requestAnimationFrame(scopeLoop);
+    }
+    requestAnimationFrame(scopeLoop);
+
+    // =========================================================================
+    // 7. Hardware Evaluation & Multi-View UI Sync
+    // =========================================================================
+    function appendLog(cls, note) {
+      logSeq += 1;
+      const box = document.getElementById("monitorBox");
+      const r = document.createElement("div");
+      r.className = `log-row ${cls}`;
+      r.textContent = `#${String(logSeq).padStart(3, " ")} | rst_n=${hw.rst_n} | btn_n=${fmt4(hw.btn_n)} | led=${fmt4(hw.q)} | buzzer=${hw.buzzer}${note ? "  // " + note : ""}`;
+      box.appendChild(r);
+      while (box.children.length > 40) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function evaluateHardware(trigger = "") {
+      const before = `${hw.rst_n}|${fmt4(hw.btn_n)}|${fmt4(hw.q)}|${hw.buzzer}`;
+      const wasLocked = hw.unlocked === 0;
+      let justLatched = false;
+      let logCls = "";
+      let logNote = "";
+
+      for (let i = 0; i < 4; i++) hw.p[i] = hw.btn_n[i] ^ 1;
+      hw.any_press = hw.p[0] | hw.p[1] | hw.p[2] | hw.p[3];
+
+      if (hw.rst_n === 0) {
+        const hadWin = hw.q.some((v) => v === 1);
+        hw.q = [0, 0, 0, 0];
+        if (hadWin || trigger === "reset") {
+          playResetSound();
+          haptic(18);
+          showToast("System Reset — Unlocked & Ready", "", 1800);
+          logCls = "rst";
+          logNote = "RESET -> q=0000, unlocked=1, buzzer=0";
+        }
+      }
+
+      hw.unlocked = calcUnlocked(hw.q);
+      const nextClk = hw.any_press & hw.unlocked;
+
+      if (hw.prev_clk_latch === 0 && nextClk === 1 && hw.rst_n === 1) {
+        hw.q = [...hw.p];
+        hw.unlocked = calcUnlocked(hw.q);
+        hw.clk_latch = hw.any_press & hw.unlocked;
+        hw.prev_clk_latch = hw.clk_latch;
+        justLatched = true;
         clkPulseVisual = true;
         clearTimeout(clkPulseTimer);
-        // Trigger SVG copper pulse packet animation
-        el.clkPacket.classList.remove("firing");
-        void el.clkPacket.getBoundingClientRect();
-        el.clkPacket.classList.add("firing");
-        clkPulseTimer = setTimeout(() => {
-          clkPulseVisual = false;
-          renderPCBAndRegs();
-        }, 440);
-      }
+        clkPulseTimer = setTimeout(() => { clkPulseVisual = false; renderNodes(); }, 460);
 
-      function setOledSub(cls, text) {
-        el.oledSubline.className = `oled-subline ${cls}`;
-        el.oledSubline.textContent = text;
-        if (cls === "blocked") void el.oledSubline.offsetWidth;
-      }
+        pushSample(true);
+        fireNodePulseOrb();
+        haptic([30, 25, 45]);
 
-      function evaluateHardware(trigger = "") {
-        const prevSnap = `${hw.rst_n}|${fmt4(hw.btn_n)}|${fmt4(hw.q)}|${hw.buzzer}`;
-        const wasLocked = hw.unlocked === 0;
-        let justLatched = false;
-        let logCls = "";
-        let logNote = "";
-
-        // IC1 (74LS04): p = ~btn_n
-        for (let i = 0; i < 4; i++) hw.p[i] = hw.btn_n[i] ^ 1;
-
-        // IC2 (74LS32): any_press = p[0] | p[1] | p[2] | p[3]
-        hw.any_press = hw.p[0] | hw.p[1] | hw.p[2] | hw.p[3];
-
-        // IC4 (74LS175): Asynchronous Active-Low Clear (!rst_n)
-        if (hw.rst_n === 0) {
-          const hadLatch = hw.q.some((v) => v === 1);
-          hw.q = [0, 0, 0, 0];
-          if (reactionState !== "idle") cancelReactionTimer(false);
-          if (hadLatch || trigger === "reset") {
-            playResetChime();
-            haptic(20);
-            setOledSub("", "RESET (rst_n=0) — 74LS175 cleared to 4'b0000. Ready for next round.");
-            el.metricBadge.textContent = "LATCH: OPEN";
-            el.metricBadge.classList.remove("highlight");
-            logCls = "rst";
-            logNote = "RESET -> led=0000, unlocked=1, buzzer=0";
-          }
+        const wStr = getWinners().map((i) => `Player ${i + 1}`).join(" & ");
+        showToast(`Winner: ${wStr} — Lockout Engaged`, "win", 2600);
+        logCls = "win";
+        logNote = `clk_latch ↑ -> Latched ${wStr} (LOCKED)`;
+      } else {
+        hw.clk_latch = nextClk;
+        hw.prev_clk_latch = nextClk;
+        if (wasLocked && hw.rst_n === 1 && trigger.startsWith("p") && !trigger.endsWith("_rel")) {
+          const pNum = Number(trigger.slice(1)) + 1;
+          const ws = getWinners();
+          const wStr = ws.map((i) => `Player ${i + 1}`).join(" & ");
+          playBlockedSound();
+          haptic([16, 18, 16]);
+          showToast(
+            ws.includes(pNum - 1)
+              ? `Already locked by ${wStr} — press Reset`
+              : `Blocked! System locked by ${wStr} (P${pNum} ignored)`,
+            "warn",
+            2400
+          );
+          logCls = "blk";
+          logNote = `P${pNum} pressed while LOCKED -> clk_latch=0 (Blocked)`;
         }
+      }
 
-        // IC3 (74LS08): unlocked & #1 delayed clk_latch
-        hw.unlocked = calcUnlocked(hw.q);
-        const nextClk = hw.any_press & hw.unlocked;
+      hw.buzzer = hw.unlocked ^ 1;
+      const after = `${hw.rst_n}|${fmt4(hw.btn_n)}|${fmt4(hw.q)}|${hw.buzzer}`;
+      if (after !== before) appendLog(logCls, logNote);
 
-        // IC4 (74LS175): posedge clk_latch when rst_n == 1
-        if (hw.prev_clk_latch === 0 && nextClk === 1 && hw.rst_n === 1) {
-          hw.q = [...hw.p];
-          hw.unlocked = calcUnlocked(hw.q);
-          hw.clk_latch = hw.any_press & hw.unlocked; // returns 0 after latch
-          hw.prev_clk_latch = hw.clk_latch;
-          justLatched = true;
-          fireClkPulseVisual();
-          pushScopeSample(1); // Record exact clk_latch rising pulse on logic analyzer!
+      syncAudio(justLatched);
+      renderAll();
+    }
 
-          const wStr = winnersList().map((n) => `PLAYER ${n}`).join(" & ");
-          haptic([35, 30, 50]);
+    function renderStatusChip() {
+      const chip = document.getElementById("statusChip");
+      const txt = document.getElementById("statusChipText");
+      const ws = getWinners();
+      if (hw.rst_n === 0) {
+        chip.className = "status-chip";
+        txt.textContent = "Resetting";
+      } else if (ws.length === 0) {
+        chip.className = "status-chip";
+        txt.textContent = "Ready";
+      } else {
+        chip.className = "status-chip locked";
+        chip.style.setProperty("--win-rgb", RGBS[ws[0]]);
+        txt.textContent = `Player ${ws.map((i) => i + 1).join("&")} Locked`;
+      }
+    }
 
-          if (reactionState === "armed") {
-            const ms = Math.max(1, Math.round(performance.now() - reactionGoTs));
-            el.metricBadge.textContent = `REACTION: ${ms} ms`;
-            el.metricBadge.classList.add("highlight");
-            setOledSub("winner", `WINNER ${wStr} in ${ms} ms! Feedback unlocked=0 now blocks all other players.`);
-            reactionState = "done";
-            el.reactionBtn.classList.remove("active-mode");
-            el.reactionLabel.textContent = "QUIZ TIMER";
-          } else if (reactionState === "countdown") {
-            cancelReactionTimer(false);
-            el.metricBadge.textContent = "EARLY JUMP!";
-            el.metricBadge.classList.add("highlight");
-            setOledSub("blocked", `FALSE START! ${wStr} pressed before GO — hardware still latched first responder.`);
-          } else {
-            el.metricBadge.textContent = `LATCHED: 4'b${fmt4(hw.q)}`;
-            el.metricBadge.classList.add("highlight");
-            setOledSub("winner", `clk_latch ↑ latched ${wStr} — IC3 (74LS08) feedback now locked (unlocked=0).`);
-          }
+    function renderDock() {
+      for (let i = 0; i < 4; i++) {
+        const b = document.getElementById(`dockP${i}`);
+        b.classList.toggle("pressed", hw.btn_n[i] === 0);
+        b.classList.toggle("lit", hw.q[i] === 1);
+      }
+      document.getElementById("dockReset").classList.toggle("pressed", hw.rst_n === 0);
+    }
 
-          logCls = "win";
-          logNote = `clk_latch ↑ -> Latched ${wStr} (LOCKED)`;
+    function renderStage() {
+      const ws = getWinners();
+      const spot = document.getElementById("stageSpotlight");
+      const kicker = document.getElementById("stageKicker");
+      const title = document.getElementById("stageTitle");
+
+      if (ws.length === 0) {
+        spot.style.left = "50%";
+        spot.style.background = "radial-gradient(ellipse at top, rgba(48,209,88,0.14), transparent 68%)";
+        kicker.textContent = "SYSTEM ARMED • UNLOCKED";
+        kicker.style.color = "#30d158";
+        title.textContent = "Ready — Buzz In First";
+      } else {
+        const w0 = ws[0];
+        const pct = [18, 40, 60, 82][w0];
+        spot.style.left = `${pct}%`;
+        spot.style.background = `radial-gradient(ellipse at top, rgba(${RGBS[w0]},0.36), transparent 68%)`;
+        kicker.textContent = "LOCKED OUT • BUZZER ACTIVE";
+        kicker.style.color = COLORS[w0];
+        title.textContent = `Winner: Player ${ws.map((i) => i + 1).join(" & ")}`;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const pod = document.getElementById(`pod${i}`);
+        const st = document.getElementById(`podStat${i}`);
+        const sub = document.getElementById(`podSub${i}`);
+        const isW = hw.q[i] === 1;
+        const lockedOther = ws.length > 0 && !isW;
+        pod.classList.toggle("winner", isW);
+        pod.classList.toggle("dimmed", lockedOther);
+        if (isW) {
+          st.textContent = "WINNER";
+          sub.textContent = "BUZZER ON • LED[" + i + "]=1";
+        } else if (lockedOther) {
+          st.textContent = "LOCKED";
+          sub.textContent = "clk_latch = 0";
         } else {
-          hw.clk_latch = nextClk;
-          hw.prev_clk_latch = nextClk;
-
-          if (wasLocked && hw.rst_n === 1 && trigger.startsWith("p") && !trigger.endsWith("_rel")) {
-            const pNum = Number(trigger.slice(1)) + 1;
-            const ws = winnersList();
-            const wStr = ws.map((n) => `Player ${n}`).join(" & ");
-            playBlockedThud();
-            haptic([18, 20, 18]);
-            if (ws.includes(pNum)) {
-              setOledSub("blocked", `LOCKED BY ${wStr.toUpperCase()} — Press RESET [Space/R] for next round.`);
-            } else {
-              setOledSub("blocked", `BLOCKED! System locked by ${wStr} — Player ${pNum} ignored (unlocked=0 -> clk_latch=0).`);
-            }
-            logCls = "blk";
-            logNote = `P${pNum} interrupted -> clk_latch=0 (BLOCKED)`;
-          }
-        }
-
-        hw.buzzer = hw.unlocked ^ 1;
-
-        const nextSnap = `${hw.rst_n}|${fmt4(hw.btn_n)}|${fmt4(hw.q)}|${hw.buzzer}`;
-        if (nextSnap !== prevSnap) {
-          appendMonitor(logCls, logNote);
-        }
-
-        syncBuzzerAudio(justLatched);
-        renderAll();
-      }
-
-      // =========================================================================
-      // 4. Real-Time 60 FPS Digital Logic Analyzer (<canvas>)
-      // =========================================================================
-      const canvas = document.getElementById("logicCanvas");
-      const ctx = canvas.getContext("2d");
-      const MAX_SAMPLES = 240;
-      const scopeSamples = [];
-      let scopePaused = false;
-      let pendingClkSpike = 0;
-
-      // Pre-fill initial steady state
-      for (let i = 0; i < MAX_SAMPLES; i++) {
-        scopeSamples.push({
-          rst_n: 1,
-          b0: 1, b1: 1, b2: 1, b3: 1,
-          clk: 0,
-          l0: 0, l1: 0, l2: 0, l3: 0,
-          buz: 0,
-        });
-      }
-
-      function pushScopeSample(clkOverride = null) {
-        if (clkOverride === 1) pendingClkSpike = 2; // Keep pulse clearly visible across 2 frames
-        const clkVal = pendingClkSpike > 0 ? 1 : hw.clk_latch;
-        if (pendingClkSpike > 0) pendingClkSpike--;
-
-        scopeSamples.push({
-          rst_n: hw.rst_n,
-          b0: hw.btn_n[0],
-          b1: hw.btn_n[1],
-          b2: hw.btn_n[2],
-          b3: hw.btn_n[3],
-          clk: clkVal,
-          l0: hw.q[0],
-          l1: hw.q[1],
-          l2: hw.q[2],
-          l3: hw.q[3],
-          buz: hw.buzzer,
-        });
-        if (scopeSamples.length > MAX_SAMPLES) scopeSamples.shift();
-      }
-
-      const SCOPE_CHANNELS = [
-        { key: "rst_n", label: "rst_n",   color: "#38bdf8", actLow: true },
-        { key: "b0",    label: "btn_n[0]",color: "#ff5c52", actLow: true },
-        { key: "b1",    label: "btn_n[1]",color: "#ffd60a", actLow: true },
-        { key: "b2",    label: "btn_n[2]",color: "#30d158", actLow: true },
-        { key: "b3",    label: "btn_n[3]",color: "#ff9f0a", actLow: true },
-        { key: "clk",   label: "clk_lat", color: "#7dd3fc", actLow: false },
-        { key: "l0",    label: "led[0]",  color: "#ff3b30", actLow: false },
-        { key: "l1",    label: "led[1]",  color: "#ffd60a", actLow: false },
-        { key: "l2",    label: "led[2]",  color: "#30d158", actLow: false },
-        { key: "l3",    label: "led[3]",  color: "#ff9f0a", actLow: false },
-        { key: "buz",   label: "buzzer",  color: "#f43f5e", actLow: false },
-      ];
-
-      function drawScope() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = canvas.clientWidth;
-        const h = canvas.clientHeight;
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        // Background
-        ctx.fillStyle = "#05080b";
-        ctx.fillRect(0, 0, w, h);
-
-        const labelW = 66;
-        const plotW = Math.max(40, w - labelW - 8);
-        const rowH = h / SCOPE_CHANNELS.length;
-
-        // Vertical time graticule
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
-        ctx.lineWidth = 1;
-        const divs = 10;
-        for (let d = 0; d <= divs; d++) {
-          const x = labelW + (plotW * d) / divs;
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-        }
-
-        // Channel separator + labels + digital traces
-        ctx.font = "700 10px ui-monospace, Consolas, monospace";
-        ctx.textBaseline = "middle";
-
-        SCOPE_CHANNELS.forEach((ch, idx) => {
-          const topY = idx * rowH;
-          const hiY = topY + rowH * 0.22;
-          const loY = topY + rowH * 0.78;
-
-          // Subtle row divider
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
-          ctx.beginPath();
-          ctx.moveTo(0, topY + rowH);
-          ctx.lineTo(w, topY + rowH);
-          ctx.stroke();
-
-          // Channel name
-          ctx.fillStyle = ch.color;
-          ctx.fillText(ch.label, 6, topY + rowH * 0.52);
-
-          // Trace path
-          const n = scopeSamples.length;
-          const dx = plotW / (MAX_SAMPLES - 1);
-
-          // Active shading
-          ctx.fillStyle = ch.color + "22";
-          for (let i = 0; i < n - 1; i++) {
-            const v = scopeSamples[i][ch.key];
-            const isActive = ch.actLow ? v === 0 : v === 1;
-            if (isActive) {
-              const x0 = labelW + i * dx;
-              ctx.fillRect(x0, hiY, dx + 0.6, loY - hiY);
-            }
-          }
-
-          // Crisp step waveform
-          ctx.strokeStyle = ch.color;
-          ctx.lineWidth = 1.65;
-          ctx.beginPath();
-          for (let i = 0; i < n; i++) {
-            const x = labelW + i * dx;
-            const y = scopeSamples[i][ch.key] === 1 ? hiY : loY;
-            if (i === 0) {
-              ctx.moveTo(x, y);
-            } else {
-              const prevY = scopeSamples[i - 1][ch.key] === 1 ? hiY : loY;
-              if (prevY !== y) ctx.lineTo(x, prevY);
-              ctx.lineTo(x, y);
-            }
-          }
-          ctx.stroke();
-        });
-
-        // Label divider line
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(labelW - 2, 0);
-        ctx.lineTo(labelW - 2, h);
-        ctx.stroke();
-      }
-
-      let lastSampleMs = 0;
-      function scopeLoop(ts) {
-        if (!scopePaused && ts - lastSampleMs >= 42) { // ~24 samples/sec (~10s capture window)
-          lastSampleMs = ts;
-          pushScopeSample();
-        }
-        drawScope();
-        requestAnimationFrame(scopeLoop);
-      }
-      requestAnimationFrame(scopeLoop);
-
-      // =========================================================================
-      // 5. Quiz Reaction Timer Mode & 6-Case stimulus.v Auto-Demo
-      // =========================================================================
-      function cancelReactionTimer(resetStatus = true) {
-        reactionTimers.forEach(clearTimeout);
-        reactionTimers = [];
-        reactionState = "idle";
-        el.reactionBtn.classList.remove("active-mode");
-        el.reactionLabel.textContent = "QUIZ TIMER";
-        if (resetStatus) renderStatus();
-      }
-
-      function startReactionRound() {
-        stopAutoDemo();
-        unlockAudio();
-        if (reactionState === "countdown" || reactionState === "armed") {
-          cancelReactionTimer(true);
-          return;
-        }
-        // Clear hardware first
-        hw.q = [0, 0, 0, 0];
-        hw.unlocked = 1;
-        hw.clk_latch = 0;
-        hw.prev_clk_latch = 0;
-        hw.buzzer = 0;
-        stopAllBuzzerAudio();
-
-        reactionState = "countdown";
-        el.reactionBtn.classList.add("active-mode");
-        el.reactionLabel.textContent = "STOP TIMER";
-        el.metricBadge.textContent = "GET READY...";
-        el.metricBadge.classList.add("highlight");
-
-        const steps = [
-          { delay: 0,    text: "STAND BY ... 3", go: false },
-          { delay: 750,  text: "STAND BY ... 2", go: false },
-          { delay: 1500, text: "STAND BY ... 1", go: false },
-          { delay: 2250 + Math.floor(Math.random() * 900), text: "GO!! PRESS NOW!", go: true },
-        ];
-
-        steps.forEach((s) => {
-          const tid = setTimeout(() => {
-            if (reactionState !== "countdown") return;
-            playCountdownBeep(s.go);
-            if (s.go) {
-              reactionState = "armed";
-              reactionGoTs = performance.now();
-              el.oledScreen.className = "oled-bezel state-ready";
-              el.statusText.textContent = "GO!! PRESS P1–P4 NOW!";
-              el.metricBadge.textContent = "TIMING...";
-              setOledSub("winner", "Timer running — first player to hit P1–P4 wins!");
-            } else {
-              el.oledScreen.className = "oled-bezel state-countdown";
-              el.statusText.textContent = s.text;
-              setOledSub("", "Wait for GO! Pressing early will trigger a False Start.");
-            }
-          }, s.delay);
-          reactionTimers.push(tid);
-        });
-        renderAll();
-      }
-
-      function stopAutoDemo() {
-        demoTimers.forEach(clearTimeout);
-        demoTimers = [];
-        demoRunning = false;
-        for (let i = 0; i < 4; i++) hold.p[i].demo = false;
-        hold.rst.demo = false;
-        el.demoBtn.classList.remove("demo-running");
-        el.demoBtnText.textContent = "▶ 6-CASE DEMO";
-        el.demoSubText.textContent = "stimulus.v";
-      }
-
-      function runAutoDemo() {
-        unlockAudio();
-        cancelReactionTimer(false);
-        if (demoRunning) {
-          stopAutoDemo();
-          syncInputs("demo_stop");
-          return;
-        }
-        demoRunning = true;
-        el.demoBtn.classList.add("demo-running");
-        el.demoBtnText.textContent = "■ STOP DEMO";
-        el.demoSubText.textContent = "Running...";
-
-        // Exact 6-case sequence mirroring stimulus.v!
-        const seq = [
-          { t: 0,     fn: () => { hold.rst.demo = true; syncInputs("reset"); setOledSub("", "[Case 1] Initial Reset (rst_n=0) -> led=0000, buzzer=0"); } },
-          { t: 800,   fn: () => { hold.rst.demo = false; syncInputs("reset_rel"); setOledSub("", "[Case 1b] Release Reset -> System READY (unlocked=1)"); } },
-          { t: 1700,  fn: () => { hold.p[0].demo = true; playSwitchClick(true); syncInputs("p0"); setOledSub("winner", "[Case 2] Player 1 presses -> LED[0] latched + Buzzer ON!"); } },
-          { t: 2500,  fn: () => { hold.p[0].demo = false; playSwitchClick(false); syncInputs("p0_rel"); setOledSub("winner", "[Case 2b] Player 1 releases -> LED[0] remains latched!"); } },
-          { t: 3400,  fn: () => { hold.p[1].demo = true; playSwitchClick(true); syncInputs("p1"); setOledSub("blocked", "[Case 3a] Player 2 interrupts -> BLOCKED! Still locked on P1"); } },
-          { t: 4100,  fn: () => { hold.p[1].demo = false; syncInputs("p1_rel"); hold.p[2].demo = true; playSwitchClick(true); syncInputs("p2"); setOledSub("blocked", "[Case 3b] Player 3 interrupts -> BLOCKED! Still locked on P1"); } },
-          { t: 4900,  fn: () => { hold.p[2].demo = false; syncInputs("p2_rel"); } },
-          { t: 5600,  fn: () => { hold.rst.demo = true; syncInputs("reset"); setOledSub("", "[Case 4] Host presses RESET -> LEDs OFF + Buzzer silent"); } },
-          { t: 6400,  fn: () => { hold.rst.demo = false; syncInputs("reset_rel"); setOledSub("", "[Case 4b] Ready for Round 2 (unlocked=1)"); } },
-          { t: 7300,  fn: () => { hold.p[2].demo = true; playSwitchClick(true); syncInputs("p2"); setOledSub("winner", "[Case 5a] Player 3 presses -> LED[2] latched + Buzzer ON!"); } },
-          { t: 8100,  fn: () => { hold.p[2].demo = false; playSwitchClick(false); syncInputs("p2_rel"); } },
-          { t: 8900,  fn: () => { hold.p[3].demo = true; playSwitchClick(true); syncInputs("p3"); setOledSub("blocked", "[Case 5c] Player 4 interrupts -> BLOCKED! Locked on P3"); } },
-          { t: 9700,  fn: () => { hold.p[3].demo = false; syncInputs("p3_rel"); } },
-          { t: 10500, fn: () => { hold.rst.demo = true; syncInputs("reset"); setOledSub("", "[Case 6] Final Reset -> All 6 stimulus.v cases verified!"); } },
-          { t: 11300, fn: () => { hold.rst.demo = false; syncInputs("reset_rel"); stopAutoDemo(); setOledSub("winner", "6-Case Auto-Demo Complete — Check Live Logic Analyzer below!"); } },
-        ];
-
-        seq.forEach((step) => {
-          demoTimers.push(setTimeout(() => { if (demoRunning) step.fn(); }, step.t));
-        });
-      }
-
-      // =========================================================================
-      // 6. DOM Elements & Render Pipeline
-      // =========================================================================
-      const el = {
-        oledScreen: document.getElementById("oledScreen"),
-        oledBusHex: document.getElementById("oledBusHex"),
-        statusText: document.getElementById("statusText"),
-        metricBadge: document.getElementById("metricBadge"),
-        oledSubline: document.getElementById("oledSubline"),
-        reactionBtn: document.getElementById("reactionBtn"),
-        reactionLabel: document.getElementById("reactionLabel"),
-        sfxModeBtn: document.getElementById("sfxModeBtn"),
-        sfxModeLabel: document.getElementById("sfxModeLabel"),
-        muteBtn: document.getElementById("muteBtn"),
-        volOnIcon: document.getElementById("volOnIcon"),
-        volOffIcon: document.getElementById("volOffIcon"),
-        muteText: document.getElementById("muteText"),
-        infoBtn: document.getElementById("infoBtn"),
-        infoModal: document.getElementById("infoModal"),
-        closeModalBtn: document.getElementById("closeModalBtn"),
-        buzzerBox: document.getElementById("buzzerBox"),
-        buzzerReadout: document.getElementById("buzzerReadout"),
-        btnReset: document.getElementById("btnReset"),
-        btnPinRst: document.getElementById("btnPinRst"),
-        demoBtn: document.getElementById("demoBtn"),
-        demoBtnText: document.getElementById("demoBtnText"),
-        demoSubText: document.getElementById("demoSubText"),
-        // SVG traces & values
-        trBtnN: document.getElementById("trBtnN"),
-        trP_to_OR: document.getElementById("trP_to_OR"),
-        trP_to_D: document.getElementById("trP_to_D"),
-        trAnyPress: document.getElementById("trAnyPress"),
-        trClk: document.getElementById("trClk"),
-        trRstN: document.getElementById("trRstN"),
-        trFeedback: document.getElementById("trFeedback"),
-        trLedOut: document.getElementById("trLedOut"),
-        trBuzzer: document.getElementById("trBuzzer"),
-        clkPacket: document.getElementById("clkPacket"),
-        pkgIC3: document.getElementById("pkgIC3"),
-        pkgIC4: document.getElementById("pkgIC4"),
-        svgValBtnN: document.getElementById("svgValBtnN"),
-        svgValP: document.getElementById("svgValP"),
-        svgValAny: document.getElementById("svgValAny"),
-        svgValClk: document.getElementById("svgValClk"),
-        svgValUnl: document.getElementById("svgValUnl"),
-        svgValRst: document.getElementById("svgValRst"),
-        svgValBuz: document.getElementById("svgValBuz"),
-        svgValLed: document.getElementById("svgValLed"),
-        svgGateState: document.getElementById("svgGateState"),
-        svgLatchVal: document.getElementById("svgLatchVal"),
-        // Register strip
-        regBtnN: document.getElementById("regBtnN"),
-        regP: document.getElementById("regP"),
-        regAny: document.getElementById("regAny"),
-        regUnl: document.getElementById("regUnl"),
-        regClk: document.getElementById("regClk"),
-        regQ: document.getElementById("regQ"),
-        regBuz: document.getElementById("regBuz"),
-        // Scope & Monitor
-        trigDot: document.getElementById("trigDot"),
-        scopeStateText: document.getElementById("scopeStateText"),
-        scopePauseBtn: document.getElementById("scopePauseBtn"),
-        scopeClearBtn: document.getElementById("scopeClearBtn"),
-        monitorLog: document.getElementById("monitorLog"),
-      };
-
-      const ledSlots = [0, 1, 2, 3].map((i) => document.getElementById(`ledSlot${i}`));
-      const ledPins = [0, 1, 2, 3].map((i) => document.getElementById(`ledPin${i}`));
-      const playerBtns = [0, 1, 2, 3].map((i) => document.getElementById(`btnP${i}`));
-      const btnPins = [0, 1, 2, 3].map((i) => document.getElementById(`btnPin${i}`));
-
-      function renderStatus() {
-        el.oledBusHex.textContent = `RST_N=${hw.rst_n} • BTN_N=${fmt4(hw.btn_n)} • LED=${fmt4(hw.q)} • BUZ=${hw.buzzer}`;
-        if (reactionState === "countdown") return;
-
-        el.oledScreen.classList.remove("state-ready", "state-locked", "state-reset", "state-countdown");
-        if (hw.rst_n === 0) {
-          el.oledScreen.classList.add("state-reset");
-          el.statusText.textContent = "RESETTING (CLR_N = 0)";
-        } else if (hw.unlocked === 1) {
-          el.oledScreen.classList.add("state-ready");
-          el.statusText.textContent = reactionState === "armed" ? "GO!! PRESS P1–P4 NOW!" : "READY (UNLOCKED)";
-        } else {
-          const w = winnersList().map((n) => `PLAYER ${n}`).join(" & ");
-          el.oledScreen.classList.add("state-locked");
-          el.statusText.textContent = `LOCKED — WINNER: ${w}`;
+          st.textContent = `Player ${i + 1}`;
+          sub.textContent = `Key ${i + 1} • ${["Red", "Yellow", "Green", "Orange"][i]}`;
         }
       }
+    }
 
-      function renderFrontPanel() {
-        for (let i = 0; i < 4; i++) {
-          ledSlots[i].classList.toggle("on", hw.q[i] === 1);
-          ledPins[i].textContent = `Q${i} / LED[${i}]=${hw.q[i]}`;
-          playerBtns[i].classList.toggle("pressed", hw.btn_n[i] === 0);
-          btnPins[i].textContent = `[${i + 1}] btn_n[${i}]=${hw.btn_n[i]}`;
-        }
+    function renderNodes() {
+      const any = hw.any_press === 1;
+      const unl = hw.unlocked === 1;
 
-        el.btnReset.classList.toggle("pressed", hw.rst_n === 0);
-        el.btnPinRst.textContent = `[Space/R] rst_n=${hw.rst_n}`;
+      document.getElementById("nvBtnN").textContent = `4'b${fmt4(hw.btn_n)}`;
+      document.getElementById("nvP").textContent = `4'b${fmt4(hw.p)}`;
+      document.getElementById("nvP").className = any ? "hi" : "";
 
-        const buzzOn = hw.buzzer === 1;
-        el.buzzerBox.classList.toggle("active", buzzOn);
-        el.buzzerReadout.textContent = buzzOn ? (isMuted ? "ACTIVE (MUTED)" : "BEEPING (1)") : "SILENT (0)";
+      document.getElementById("nvAny").textContent = any ? "1 (PRESSED)" : "0 (IDLE)";
+      document.getElementById("nvAny").className = any ? "hi" : "";
+
+      document.getElementById("nvUnl").textContent = unl ? "1 (OPEN)" : "0 (LOCKED)";
+      document.getElementById("nvUnl").className = unl ? "hi" : "lock";
+
+      const clkEl = document.getElementById("nvClk");
+      clkEl.textContent = clkPulseVisual ? "1 (PULSE ↑)" : (any && !unl ? "0 (BLOCKED)" : String(hw.clk_latch));
+      clkEl.className = clkPulseVisual ? "pulse" : (any && !unl ? "lock" : "");
+
+      const nb3 = document.getElementById("nb3");
+      nb3.textContent = clkPulseVisual ? "PULSE ↑" : (unl ? "OPEN" : "LOCKED");
+      nb3.className = `node-badge ${clkPulseVisual ? "pulse" : (unl ? "ok" : "lock")}`;
+
+      nodeEls.ic3.classList.toggle("node-locked", !unl && !clkPulseVisual);
+      nodeEls.ic3.classList.toggle("node-flash", clkPulseVisual);
+      nodeEls.ic4.classList.toggle("node-flash", clkPulseVisual);
+
+      document.getElementById("nb4").textContent = `Q=${fmt4(hw.q)}`;
+      document.getElementById("nb4").className = `node-badge ${!unl ? "ok" : ""}`;
+      document.getElementById("nvQ").textContent = `4'b${fmt4(hw.q)}`;
+      document.getElementById("nvQ").className = !unl ? "hi" : "";
+      document.getElementById("nvBuz").textContent = hw.buzzer ? "1 (ACTIVE)" : "0 (SILENT)";
+      document.getElementById("nvBuz").className = hw.buzzer ? "lock" : "";
+      document.getElementById("nvRst").textContent = String(hw.rst_n);
+      document.getElementById("nvRst").className = hw.rst_n === 0 ? "pulse" : "hi";
+
+      document.getElementById("edge-12").setAttribute("class", `edge-path ${any ? "hi" : ""}`);
+      document.getElementById("edge-14").setAttribute("class", `edge-path ${any ? "hi" : ""}`);
+      document.getElementById("edge-23").setAttribute("class", `edge-path ${any ? "hi" : ""}`);
+      document.getElementById("edge-34").setAttribute("class", `edge-path ${clkPulseVisual ? "pulse" : (any && !unl ? "locked" : "")}`);
+      document.getElementById("edge-fb").setAttribute("class", `edge-path ${unl ? "hi" : "locked"}`);
+    }
+
+    function renderAll() {
+      renderStatusChip();
+      renderDock();
+      renderStage();
+      renderNodes();
+      update3DVisuals();
+    }
+
+    // =========================================================================
+    // 8. Inputs, View Switching & 6-Case stimulus.v Auto-Demo
+    // =========================================================================
+    function syncInputs(trigger = "") {
+      for (let i = 0; i < 4; i++) {
+        hw.btn_n[i] = (hold.p[i].ptr || hold.p[i].key || hold.p[i].demo) ? 0 : 1;
       }
+      hw.rst_n = (hold.rst.ptr || hold.rst.key || hold.rst.demo) ? 0 : 1;
+      evaluateHardware(trigger);
+    }
 
-      function renderPCBAndRegs() {
-        const bStr = fmt4(hw.btn_n);
-        const pStr = fmt4(hw.p);
-        const qStr = fmt4(hw.q);
-        const anyBtn = hw.any_press === 1;
-        const isUnl = hw.unlocked === 1;
-
-        // SVG Traces
-        el.trBtnN.setAttribute("class", `trace trace-bus ${anyBtn ? "active-low" : ""}`);
-        el.trP_to_OR.setAttribute("class", `trace trace-bus ${anyBtn ? "hi" : ""}`);
-        el.trP_to_D.setAttribute("class", `trace trace-bus ${anyBtn ? "hi" : ""}`);
-        el.trAnyPress.setAttribute("class", `trace ${anyBtn ? "hi" : ""}`);
-        el.trClk.setAttribute("class", `trace ${clkPulseVisual || hw.clk_latch ? "pulse" : (anyBtn && !isUnl ? "locked" : "")}`);
-        el.trRstN.setAttribute("class", `trace ${hw.rst_n === 0 ? "active-low" : ""}`);
-        el.trFeedback.setAttribute("class", `trace ${isUnl ? "hi" : "locked"}`);
-        el.trLedOut.setAttribute("class", `trace trace-bus ${!isUnl ? "hi" : ""}`);
-        el.trBuzzer.setAttribute("class", `trace ${hw.buzzer ? "buzz" : ""}`);
-
-        el.pkgIC3.setAttribute("class", `ic-pkg ${clkPulseVisual ? "flash" : ""}`);
-        el.pkgIC4.setAttribute("class", `ic-pkg ${clkPulseVisual ? "flash" : ""}`);
-
-        // SVG Values
-        el.svgValBtnN.textContent = bStr;
-        el.svgValBtnN.setAttribute("class", `pcb-val ${anyBtn ? "pulse" : ""}`);
-        el.svgValP.textContent = pStr;
-        el.svgValP.setAttribute("class", `pcb-val ${anyBtn ? "hi" : ""}`);
-        el.svgValAny.textContent = String(hw.any_press);
-        el.svgValAny.setAttribute("class", `pcb-val ${anyBtn ? "hi" : ""}`);
-
-        el.svgValClk.textContent = clkPulseVisual ? "1 ↑" : String(hw.clk_latch);
-        el.svgValClk.setAttribute("class", `pcb-val ${clkPulseVisual || hw.clk_latch ? "pulse" : (anyBtn && !isUnl ? "lock" : "")}`);
-
-        el.svgValUnl.textContent = String(hw.unlocked);
-        el.svgValUnl.setAttribute("class", `pcb-val ${isUnl ? "hi" : "lock"}`);
-
-        el.svgValRst.textContent = String(hw.rst_n);
-        el.svgValRst.setAttribute("class", `pcb-val ${hw.rst_n === 0 ? "pulse" : "hi"}`);
-
-        el.svgValBuz.textContent = String(hw.buzzer);
-        el.svgValBuz.setAttribute("class", `pcb-val ${hw.buzzer ? "lock" : ""}`);
-
-        el.svgValLed.textContent = qStr;
-        el.svgValLed.setAttribute("class", `pcb-val ${!isUnl ? "hi" : ""}`);
-
-        el.svgGateState.textContent = clkPulseVisual ? "PULSE ↑" : (isUnl ? "GATE: OPEN" : (anyBtn ? "BLOCKED!" : "GATE: LOCKED"));
-        el.svgGateState.setAttribute("class", `pcb-val ${clkPulseVisual ? "pulse" : (isUnl ? "hi" : "lock")}`);
-
-        el.svgLatchVal.textContent = `q = 4'b${qStr}`;
-        el.svgLatchVal.setAttribute("class", `pcb-val ${!isUnl ? "hi" : ""}`);
-
-        // Compact Register Strip
-        el.regBtnN.textContent = `4'b${bStr}`;
-        el.regBtnN.className = `reg-v ${anyBtn ? "lo-act" : ""}`;
-        el.regP.textContent = `4'b${pStr}`;
-        el.regP.className = `reg-v ${anyBtn ? "hi" : ""}`;
-
-        el.regAny.textContent = anyBtn ? "1 (ACTIVE)" : "0 (IDLE)";
-        el.regAny.className = `reg-v ${anyBtn ? "hi" : ""}`;
-
-        el.regUnl.textContent = isUnl ? "1 (OPEN)" : "0 (LOCKED)";
-        el.regUnl.className = `reg-v ${isUnl ? "hi" : "warn"}`;
-
-        if (clkPulseVisual) {
-          el.regClk.textContent = "1 (PULSE ↑)";
-          el.regClk.className = "reg-v pulse";
-        } else if (anyBtn && !isUnl) {
-          el.regClk.textContent = "0 (BLOCKED)";
-          el.regClk.className = "reg-v warn";
-        } else {
-          el.regClk.textContent = hw.clk_latch ? "1 (HIGH)" : "0 (LOW)";
-          el.regClk.className = `reg-v ${hw.clk_latch ? "pulse" : ""}`;
-        }
-
-        el.regQ.textContent = `4'b${qStr}`;
-        el.regQ.className = `reg-v ${!isUnl ? "hi" : ""}`;
-        el.regBuz.textContent = hw.buzzer ? "1 (ACTIVE)" : "0 (OFF)";
-        el.regBuz.className = `reg-v ${hw.buzzer ? "warn" : ""}`;
+    function switchView(viewId) {
+      currentView = viewId;
+      document.querySelectorAll(".view-layer").forEach((v) => v.classList.toggle("active", v.id === viewId));
+      document.querySelectorAll(".mode-tab").forEach((t) => t.classList.toggle("active", t.dataset.view === viewId));
+      if (viewId === "viewNodes") {
+        requestAnimationFrame(() => { updateNodeEdges(); });
       }
+      if (viewId === "viewScope") drawScope();
+    }
 
-      function renderAll() {
-        renderStatus();
-        renderFrontPanel();
-        renderPCBAndRegs();
-      }
+    document.querySelectorAll(".mode-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
 
-      function appendMonitor(cls = "", note = "") {
-        logSeq += 1;
-        const div = document.createElement("div");
-        div.className = `m-line ${cls}`;
-        const n = String(logSeq).padStart(3, " ");
-        div.textContent = `#${n} | rst_n=${hw.rst_n} | btn_n=${fmt4(hw.btn_n)} | led=${fmt4(hw.q)} | buzzer=${hw.buzzer}${note ? "  // " + note : ""}`;
-        el.monitorLog.appendChild(div);
-        while (el.monitorLog.children.length > 40) el.monitorLog.removeChild(el.monitorLog.firstChild);
-        el.monitorLog.scrollTop = el.monitorLog.scrollHeight;
-      }
-
-      // =========================================================================
-      // 7. Input Wiring (Mouse, Touch, Keyboard, Modal, Audio)
-      // =========================================================================
-      function syncInputs(trigger = "") {
-        for (let i = 0; i < 4; i++) {
-          hw.btn_n[i] = (hold.p[i].ptr || hold.p[i].key || hold.p[i].demo) ? 0 : 1;
-        }
-        hw.rst_n = (hold.rst.ptr || hold.rst.key || hold.rst.demo) ? 0 : 1;
-        evaluateHardware(trigger);
-      }
-
-      // First-gesture audio unlock (iOS Safari + Android Chrome)
-      const firstUnlock = () => {
-        unlockAudio();
-        window.removeEventListener("touchstart", firstUnlock);
-        window.removeEventListener("pointerdown", firstUnlock);
-      };
-      window.addEventListener("touchstart", firstUnlock, { passive: true });
-      window.addEventListener("pointerdown", firstUnlock, { passive: true });
-
-      playerBtns.forEach((btn, idx) => {
+    // Wire quick dock + Stage podiums
+    for (let i = 0; i < 4; i++) {
+      [document.getElementById(`dockP${i}`), document.getElementById(`pod${i}`)].forEach((btn) => {
         btn.addEventListener("pointerdown", (e) => {
           e.preventDefault();
           if (demoRunning) stopAutoDemo();
-          unlockAudio();
-          playSwitchClick(true);
+          ensureAudio();
+          playClick();
           haptic(12);
-          hold.p[idx].ptr = true;
-          syncInputs(`p${idx}`);
+          hold.p[i].ptr = true;
+          syncInputs(`p${i}`);
         });
         const rel = () => {
-          if (!hold.p[idx].ptr) return;
-          hold.p[idx].ptr = false;
-          playSwitchClick(false);
-          syncInputs(`p${idx}_rel`);
+          if (!hold.p[i].ptr) return;
+          hold.p[i].ptr = false;
+          syncInputs(`p${i}_rel`);
         };
         btn.addEventListener("pointerup", rel);
         btn.addEventListener("pointerleave", rel);
         btn.addEventListener("pointercancel", rel);
       });
+    }
 
-      el.btnReset.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        if (demoRunning) stopAutoDemo();
-        unlockAudio();
-        playSwitchClick(true);
-        hold.rst.ptr = true;
-        syncInputs("reset");
-      });
-      const relRst = () => {
-        if (!hold.rst.ptr) return;
-        hold.rst.ptr = false;
-        playSwitchClick(false);
-        syncInputs("reset_rel");
-      };
-      el.btnReset.addEventListener("pointerup", relRst);
-      el.btnReset.addEventListener("pointerleave", relRst);
-      el.btnReset.addEventListener("pointercancel", relRst);
+    const dockReset = document.getElementById("dockReset");
+    dockReset.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (demoRunning) stopAutoDemo();
+      ensureAudio();
+      playClick();
+      hold.rst.ptr = true;
+      syncInputs("reset");
+    });
+    const relRst = () => {
+      if (!hold.rst.ptr) return;
+      hold.rst.ptr = false;
+      syncInputs("reset_rel");
+    };
+    dockReset.addEventListener("pointerup", relRst);
+    dockReset.addEventListener("pointerleave", relRst);
+    dockReset.addEventListener("pointercancel", relRst);
 
-      const pKeyMap = {
-        Digit1: 0, Numpad1: 0, "1": 0,
-        Digit2: 1, Numpad2: 1, "2": 1,
-        Digit3: 2, Numpad3: 2, "3": 2,
-        Digit4: 3, Numpad4: 3, "4": 3,
-      };
-      const isRstKey = (e) => e.code === "Space" || e.code === "KeyR" || e.key === " " || e.key === "r" || e.key === "R";
+    // Keyboard shortcuts (1-4, Space/R — Thai layout compatible via e.code)
+    const pKeys = { Digit1: 0, Numpad1: 0, "1": 0, Digit2: 1, Numpad2: 1, "2": 1, Digit3: 2, Numpad3: 2, "3": 2, Digit4: 3, Numpad4: 3, "4": 3 };
+    const isRst = (e) => e.code === "Space" || e.code === "KeyR" || e.key === " " || e.key === "r" || e.key === "R";
 
-      window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && el.infoModal.classList.contains("open")) {
-          el.infoModal.classList.remove("open");
-          return;
-        }
-        if (el.infoModal.classList.contains("open")) return;
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-        if (isRstKey(e)) {
-          e.preventDefault();
-          if (e.repeat) return;
-          if (demoRunning) stopAutoDemo();
-          unlockAudio();
-          playSwitchClick(true);
-          hold.rst.key = true;
-          syncInputs("reset");
-          return;
-        }
-
-        const idx = pKeyMap[e.code] ?? pKeyMap[e.key];
-        if (idx !== undefined) {
-          e.preventDefault();
-          if (e.repeat) return;
-          if (demoRunning) stopAutoDemo();
-          unlockAudio();
-          playSwitchClick(true);
-          hold.p[idx].key = true;
-          syncInputs(`p${idx}`);
-        }
-      });
-
-      window.addEventListener("keyup", (e) => {
-        if (isRstKey(e)) {
-          if (!hold.rst.key) return;
-          hold.rst.key = false;
-          playSwitchClick(false);
-          syncInputs("reset_rel");
-          return;
-        }
-        const idx = pKeyMap[e.code] ?? pKeyMap[e.key];
-        if (idx !== undefined && hold.p[idx].key) {
-          hold.p[idx].key = false;
-          playSwitchClick(false);
-          syncInputs(`p${idx}_rel`);
-        }
-      });
-
-      window.addEventListener("blur", () => {
-        let dirty = false;
-        for (let i = 0; i < 4; i++) {
-          if (hold.p[i].ptr || hold.p[i].key) {
-            hold.p[i].ptr = false;
-            hold.p[i].key = false;
-            dirty = true;
-          }
-        }
-        if (hold.rst.ptr || hold.rst.key) {
-          hold.rst.ptr = false;
-          hold.rst.key = false;
-          dirty = true;
-        }
-        if (dirty) syncInputs("blur");
-      });
-
-      // Toolbar Buttons
-      el.reactionBtn.addEventListener("click", () => { el.reactionBtn.blur(); startReactionRound(); });
-      el.demoBtn.addEventListener("click", () => { el.demoBtn.blur(); runAutoDemo(); });
-
-      el.sfxModeBtn.addEventListener("click", () => {
-        el.sfxModeBtn.blur();
-        unlockAudio();
-        sfxMode = sfxMode === "horn" ? "piezo" : "horn";
-        el.sfxModeLabel.textContent = sfxMode === "horn" ? "SFX: GAME HORN" : "SFX: 5V PIEZO";
-        playSwitchClick(true);
-        if (hw.buzzer === 1 && !isMuted) syncBuzzerAudio(true);
-      });
-
-      el.muteBtn.addEventListener("click", () => {
-        el.muteBtn.blur();
-        unlockAudio();
-        isMuted = !isMuted;
-        el.muteBtn.classList.toggle("muted", isMuted);
-        el.muteBtn.setAttribute("aria-pressed", String(isMuted));
-        el.volOnIcon.style.display = isMuted ? "none" : "block";
-        el.volOffIcon.style.display = isMuted ? "block" : "none";
-        el.muteText.textContent = isMuted ? "MUTED" : "AUDIO ON";
-        syncBuzzerAudio(false);
-        renderFrontPanel();
-      });
-
-      // Scope controls
-      el.scopePauseBtn.addEventListener("click", () => {
-        el.scopePauseBtn.blur();
-        scopePaused = !scopePaused;
-        el.scopePauseBtn.textContent = scopePaused ? "RESUME" : "PAUSE";
-        el.trigDot.classList.toggle("paused", scopePaused);
-        el.scopeStateText.textContent = scopePaused ? "HOLD / PAUSED" : "CAPTURING LIVE";
-      });
-
-      el.scopeClearBtn.addEventListener("click", () => {
-        el.scopeClearBtn.blur();
-        for (let i = 0; i < scopeSamples.length; i++) {
-          scopeSamples[i] = {
-            rst_n: hw.rst_n,
-            b0: hw.btn_n[0], b1: hw.btn_n[1], b2: hw.btn_n[2], b3: hw.btn_n[3],
-            clk: hw.clk_latch,
-            l0: hw.q[0], l1: hw.q[1], l2: hw.q[2], l3: hw.q[3],
-            buz: hw.buzzer,
-          };
-        }
-        el.monitorLog.innerHTML = "";
-        logSeq = 0;
-        appendMonitor("", "Scope & log cleared");
-      });
-
-      // Modal & Clicking ICs on PCB opens Pinout tab directly!
-      function openModal(tab = "logic") {
-        document.querySelectorAll(".m-tab").forEach((b) => {
-          const act = b.dataset.tab === tab;
-          b.classList.toggle("active", act);
-          b.setAttribute("aria-selected", String(act));
-        });
-        document.querySelectorAll(".m-panel").forEach((p) => {
-          p.classList.toggle("active", p.id === `panel-${tab}`);
-        });
-        el.infoModal.classList.add("open");
+    window.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("pinoutModal");
+      if (e.key === "Escape" && modal.classList.contains("open")) {
+        modal.classList.remove("open");
+        return;
       }
+      if (modal.classList.contains("open") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isRst(e)) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (demoRunning) stopAutoDemo();
+        ensureAudio();
+        playClick();
+        hold.rst.key = true;
+        syncInputs("reset");
+        return;
+      }
+      const idx = pKeys[e.code] ?? pKeys[e.key];
+      if (idx !== undefined) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (demoRunning) stopAutoDemo();
+        ensureAudio();
+        playClick();
+        hold.p[idx].key = true;
+        syncInputs(`p${idx}`);
+      }
+    });
 
-      el.infoBtn.addEventListener("click", () => { el.infoBtn.blur(); openModal("logic"); });
-      el.closeModalBtn.addEventListener("click", () => el.infoModal.classList.remove("open"));
-      el.infoModal.addEventListener("click", (e) => { if (e.target === el.infoModal) el.infoModal.classList.remove("open"); });
-      document.querySelectorAll(".m-tab").forEach((btn) => {
-        btn.addEventListener("click", () => openModal(btn.dataset.tab));
-      });
-      document.querySelectorAll(".ic-click").forEach((g) => {
-        g.addEventListener("click", () => openModal("pinout"));
-      });
+    window.addEventListener("keyup", (e) => {
+      if (isRst(e) && hold.rst.key) {
+        hold.rst.key = false;
+        syncInputs("reset_rel");
+        return;
+      }
+      const idx = pKeys[e.code] ?? pKeys[e.key];
+      if (idx !== undefined && hold.p[idx].key) {
+        hold.p[idx].key = false;
+        syncInputs(`p${idx}_rel`);
+      }
+    });
 
-      // Boot
-      renderAll();
-      appendMonitor("rst", "QL-4P Workbench online — READY (UNLOCKED)");
-    })();
+    window.addEventListener("blur", () => {
+      let dirty = false;
+      for (let i = 0; i < 4; i++) {
+        if (hold.p[i].ptr || hold.p[i].key) { hold.p[i].ptr = hold.p[i].key = false; dirty = true; }
+      }
+      if (hold.rst.ptr || hold.rst.key) { hold.rst.ptr = hold.rst.key = false; dirty = true; }
+      if (dirty) syncInputs("blur");
+    });
+
+    // Audio & SFX Controls
+    document.getElementById("sfxBtn").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      ensureAudio();
+      sfxMode = sfxMode === "horn" ? "piezo" : "horn";
+      document.getElementById("sfxText").textContent = sfxMode === "horn" ? "Horn" : "5V Piezo";
+      showToast(sfxMode === "horn" ? "Audio: Studio Game-Show Horn" : "Audio: 5V Breadboard Piezo (2.55 kHz)", "", 1600);
+      if (hw.buzzer === 1 && !isMuted) syncAudio(true);
+    });
+
+    document.getElementById("muteBtn").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      btn.blur();
+      ensureAudio();
+      isMuted = !isMuted;
+      btn.classList.toggle("muted", isMuted);
+      btn.setAttribute("aria-pressed", String(isMuted));
+      btn.innerHTML = isMuted ? '<i data-lucide="volume-x"></i>' : '<i data-lucide="volume-2"></i>';
+      if (window.lucide) window.lucide.createIcons();
+      syncAudio(false);
+    });
+
+    // Scope Pause & Clear
+    document.getElementById("scopePauseBtn").addEventListener("click", (e) => {
+      scopePaused = !scopePaused;
+      e.currentTarget.textContent = scopePaused ? "Resume" : "Pause";
+      document.getElementById("recDot").classList.toggle("paused", scopePaused);
+      document.getElementById("scopeStatus").textContent = scopePaused
+        ? "PAUSED / HOLD — LIVE CAPTURE FROZEN"
+        : "LIVE LOGIC ANALYZER • 11 CHANNELS (dump.vcd mirror)";
+    });
+
+    document.getElementById("scopeClearBtn").addEventListener("click", () => {
+      for (let i = 0; i < samples.length; i++) {
+        samples[i] = { rst_n: hw.rst_n, b0: hw.btn_n[0], b1: hw.btn_n[1], b2: hw.btn_n[2], b3: hw.btn_n[3], clk: hw.clk_latch, l0: hw.q[0], l1: hw.q[1], l2: hw.q[2], l3: hw.q[3], buz: hw.buzzer };
+      }
+      document.getElementById("monitorBox").innerHTML = "";
+      logSeq = 0;
+      appendLog("", "Waveform & log cleared");
+    });
+
+    // Pinout Modal
+    const pinoutModal = document.getElementById("pinoutModal");
+    document.getElementById("pinoutBtn").addEventListener("click", (e) => { e.currentTarget.blur(); pinoutModal.classList.add("open"); });
+    document.getElementById("closePinoutBtn").addEventListener("click", () => pinoutModal.classList.remove("open"));
+    pinoutModal.addEventListener("click", (e) => { if (e.target === pinoutModal) pinoutModal.classList.remove("open"); });
+
+    // 6-Case Auto-Demo (exact stimulus.v sequence)
+    function stopAutoDemo() {
+      demoTimers.forEach(clearTimeout);
+      demoTimers = [];
+      demoRunning = false;
+      for (let i = 0; i < 4; i++) hold.p[i].demo = false;
+      hold.rst.demo = false;
+      document.getElementById("demoBtn").classList.remove("active-pill");
+      document.getElementById("demoText").textContent = "6-Case Demo";
+    }
+
+    document.getElementById("demoBtn").addEventListener("click", (e) => {
+      e.currentTarget.blur();
+      ensureAudio();
+      if (demoRunning) {
+        stopAutoDemo();
+        syncInputs("demo_stop");
+        return;
+      }
+      demoRunning = true;
+      document.getElementById("demoBtn").classList.add("active-pill");
+      document.getElementById("demoText").textContent = "Stop Demo";
+
+      const seq = [
+        { t: 0,    fn: () => { hold.rst.demo = true; syncInputs("reset"); showToast("[Case 1] Initial Reset (rst_n = 0)", "", 1200); } },
+        { t: 700,  fn: () => { hold.rst.demo = false; syncInputs("reset_rel"); } },
+        { t: 1500, fn: () => { hold.p[0].demo = true; playClick(); syncInputs("p0"); showToast("[Case 2] Player 1 presses -> LED[0] latched!", "win", 1400); } },
+        { t: 2200, fn: () => { hold.p[0].demo = false; syncInputs("p0_rel"); } },
+        { t: 3100, fn: () => { hold.p[1].demo = true; playClick(); syncInputs("p1"); showToast("[Case 3] Player 2 interrupts -> BLOCKED!", "warn", 1200); } },
+        { t: 3800, fn: () => { hold.p[1].demo = false; syncInputs("p1_rel"); hold.p[2].demo = true; playClick(); syncInputs("p2"); showToast("[Case 3] Player 3 interrupts -> BLOCKED!", "warn", 1200); } },
+        { t: 4500, fn: () => { hold.p[2].demo = false; syncInputs("p2_rel"); } },
+        { t: 5300, fn: () => { hold.rst.demo = true; syncInputs("reset"); showToast("[Case 4] Host presses Reset -> Cleared", "", 1200); } },
+        { t: 6000, fn: () => { hold.rst.demo = false; syncInputs("reset_rel"); } },
+        { t: 6900, fn: () => { hold.p[2].demo = true; playClick(); syncInputs("p2"); showToast("[Case 5] Player 3 presses -> LED[2] latched!", "win", 1400); } },
+        { t: 7600, fn: () => { hold.p[2].demo = false; syncInputs("p2_rel"); } },
+        { t: 8400, fn: () => { hold.p[3].demo = true; playClick(); syncInputs("p3"); showToast("[Case 5] Player 4 interrupts -> BLOCKED!", "warn", 1200); } },
+        { t: 9100, fn: () => { hold.p[3].demo = false; syncInputs("p3_rel"); } },
+        { t: 9900, fn: () => { hold.rst.demo = true; syncInputs("reset"); showToast("[Case 6] Final Reset — All 6 cases passed!", "win", 2200); } },
+        { t: 10600, fn: () => { hold.rst.demo = false; syncInputs("reset_rel"); stopAutoDemo(); } },
+      ];
+      seq.forEach((s) => demoTimers.push(setTimeout(() => { if (demoRunning) s.fn(); }, s.t)));
+    });
+
+    // Boot everything
+    initThreeJS();
+    fitNodesToViewport();
+    window.addEventListener("resize", fitNodesToViewport);
+    renderAll();
+    appendLog("rst", "Quiz Lockout Studio online — READY (UNLOCKED)");
   </script>
 </body>
 </html>
