@@ -1,0 +1,4 @@
+sim.out
+simulator.html
+__pycache__/
+*.pyc
