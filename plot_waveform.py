@@ -215,7 +215,13 @@ def plot_waveform() -> None:
         (80, 100, "Case 4\nReset", "#FADBD8"),
         (100, 120, "Case 5a\nP3 Latch", "#D4EFDF"),
         (120, 140, "Case 5b\nP4 Locked", "#FCF3CF"),
-        (140, 160, "Case 6\nFinal Reset", "#FADBD8"),
+        (140, 160, "Case 6\nReset", "#FADBD8"),
+        (160, 180, "Case 7a\nP2 Latch", "#D4EFDF"),
+        (180, 200, "Case 7b\nP1 Locked", "#FCF3CF"),
+        (200, 220, "Case 7c\nReset", "#FADBD8"),
+        (220, 240, "Case 8a\nP4 Latch", "#D4EFDF"),
+        (240, 260, "Case 8b\nP3 Locked", "#FCF3CF"),
+        (260, 280, "Case 8c\nReset", "#FADBD8"),
     ]
 
     plt.rcParams.update(
@@ -289,7 +295,7 @@ def plot_waveform() -> None:
         )
 
     # Major phase boundary times for subtle vertical guide lines
-    phase_boundaries = [10, 20, 40, 80, 100, 120, 140]
+    phase_boundaries = [10, 20, 40, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260]
 
     for idx, (name, subtitle, events, width, bit_idx, color, active_lvl, _group) in enumerate(
         tracks

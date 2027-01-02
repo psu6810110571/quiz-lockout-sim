@@ -1,55 +1,32 @@
 `timescale 1ns / 1ns
 
-// =============================================================================
-// Course  : 240-228 Digital Systems / Logic Design (Assignment 2)
-// Project : 4-Player First-Responder Quiz Lockout System
-// Hardware Mapping (4 ICs):
-//   - IC1: 74LS04 (Hex Inverter)       : Active-Low btn_n[3:0] -> Active-High p[3:0]
-//                                        and unlocked -> buzzer
-//   - IC2: 74LS32 (Quad 2-Input OR)    : Combines p[3:0] -> any_press
-//   - IC3: 74LS08 (Quad 2-Input AND)   : Checks unlocked = ~q[0]&~q[1]&~q[2]&~q[3]
-//                                        and gates clock clk_latch = any_press & unlocked
-//   - IC4: 74LS175 (Quad D Flip-Flop)  : Latches first-responder p[3:0] -> led[3:0]
-// =============================================================================
+// Assignment 2 (240-228) - วงจรปุ่มกดแย่งตอบ 4 ผู้เล่น (Quiz Lockout)
+// รหัสนักศึกษา 6810110571 Sec 02
 
 module quiz_lockout_4p (led, buzzer, btn_n, rst_n);
     output [3:0] led;
     output       buzzer;
-    input  [3:0] btn_n;   // Active-Low push buttons: btn_n[0]=P1, [1]=P2, [2]=P3, [3]=P4
-    input        rst_n;   // Active-Low master reset button (Host)
+    input  [3:0] btn_n;  // ปุ่มผู้เล่น 4 คน (Active-Low: กด = 0)
+    input        rst_n;  // ปุ่ม Reset ของพิธีกร (Active-Low: กด = 0)
 
-    // Internal wires and flip-flop storage
-    wire [3:0] p;         // Active-High button signals (74LS04 output)
-    wire       any_press; // High when any player presses a button (74LS32 output)
-    wire       unlocked;  // High when no player is latched yet (74LS08 output)
-    wire       clk_latch; // Gated clock pulse to latch first responder (74LS08 output)
-    reg  [3:0] q;         // 74LS175 Quad D Flip-Flop Q outputs
+    wire [3:0] p;
+    wire       any_press;
+    wire       unlocked;
+    wire       clk_latch;
+    reg  [3:0] q;
 
-    // -------------------------------------------------------------------------
-    // IC1: 74LS04 (Hex Inverter)
-    // Inverts Active-Low buttons btn_n[3:0] to Active-High p[3:0]
-    // -------------------------------------------------------------------------
+    // 74LS04: กลับสัญญาณปุ่มกดจาก Active-Low เป็น Active-High
     assign p = ~btn_n;
 
-    // -------------------------------------------------------------------------
-    // IC2: 74LS32 (Quad 2-Input OR Gate)
-    // ORs all 4 player button signals into any_press
-    // -------------------------------------------------------------------------
+    // 74LS32: รวมสัญญาณปุ่มทั้ง 4 คน เช็กว่ามีคนกดเข้ามาไหม
     assign any_press = p[0] | p[1] | p[2] | p[3];
 
-    // -------------------------------------------------------------------------
-    // IC3: 74LS08 (Quad 2-Input AND Gate)
-    // 1) unlocked  = ~q[0] & ~q[1] & ~q[2] & ~q[3] (uses Q_bar from 74LS175)
-    // 2) clk_latch = any_press & unlocked with #1 propagation delay to prevent
-    //    delta-cycle race between D inputs (p) and CLK (clk_latch)
-    // -------------------------------------------------------------------------
+    // 74LS08: เช็กว่ายังไม่มีใครไฟติด (ปลดล็อกอยู่) แล้วค่อยปล่อยสัญญาณ Clock
+    // ใส่ #1 ไว้กันสัญญาณชนกันตอนขา D กับ Clock เปลี่ยนค่าพร้อมกัน
     assign unlocked = ~q[0] & ~q[1] & ~q[2] & ~q[3];
     assign #1 clk_latch = any_press & unlocked;
 
-    // -------------------------------------------------------------------------
-    // IC4: 74LS175 (Quad D Flip-Flop with Asynchronous Active-Low Clear)
-    // Captures p[3:0] on posedge clk_latch; clears to 4'b0000 on negedge rst_n
-    // -------------------------------------------------------------------------
+    // 74LS175: จำค่าผู้กดคนแรกตอนขอบขาขึ้น หรือล้างเป็น 0 ทันทีเมื่อกด Reset
     always @(posedge clk_latch or negedge rst_n) begin
         if (!rst_n)
             q <= 4'b0000;
@@ -57,135 +34,109 @@ module quiz_lockout_4p (led, buzzer, btn_n, rst_n);
             q <= p;
     end
 
-    // -------------------------------------------------------------------------
-    // Outputs: Player indicator LEDs and Buzzer (74LS04 inverter on unlocked)
-    // -------------------------------------------------------------------------
+    // ส่งค่าที่จำไว้ออก LED และเปิด Buzzer เมื่อระบบถูกล็อก
     assign led    = q;
     assign buzzer = ~unlocked;
-
 endmodule
 
 
-// =============================================================================
-// Test Bench: stimulus
-// =============================================================================
 module stimulus;
     reg  [3:0] btn_n;
     reg        rst_n;
     wire [3:0] led;
     wire       buzzer;
 
-    // Instantiate Device Under Test (DUT)
-    quiz_lockout_4p dut (
-        .led    (led),
-        .buzzer (buzzer),
-        .btn_n  (btn_n),
-        .rst_n  (rst_n)
+    quiz_lockout_4p uut (
+        .led(led),
+        .buzzer(buzzer),
+        .btn_n(btn_n),
+        .rst_n(rst_n)
     );
 
-    // Waveform dump and transcript monitor
     initial begin
-        $timeformat(-9, 0, "", 8);
+        $timeformat(-9, 0, "", 6);
         $dumpfile("dump.vcd");
         $dumpvars(0, stimulus);
 
-        $display("======================================================================");
-        $display("  4-Player First-Responder Quiz Lockout System - Simulation Log");
-        $display("  Course: 240-228 (Assignment 2)");
-        $display("======================================================================");
-        $display("Time(ns) | rst_n | btn_n[3:0] | led[3:0] | buzzer");
-        $display("---------+-------+------------+----------+-------");
-        $monitor("%8t |   %b   |    %4b    |   %4b   |   %b", $time, rst_n, btn_n, led, buzzer);
+        $display("Time(ns) | rst_n | btn_n |  led  | buzzer");
+        $display("---------+-------+-------+-------+-------");
+        $monitor("%6t   |   %b   | %4b  | %4b  |   %b", $time, rst_n, btn_n, led, buzzer);
     end
 
-    // Test sequence covering all 6 required cases
     initial begin
-        // ---------------------------------------------------------------------
-        // Case 1: Initial Reset
-        // ---------------------------------------------------------------------
-        $display("--- [Case 1] Initial Reset (rst_n=0, no buttons pressed) ---");
+        // 1. กด Reset เริ่มต้น แล้วปล่อยให้ระบบพร้อมทำงาน
         rst_n = 1'b0;
         btn_n = 4'b1111;
         #10;
-
-        $display("--- [Case 1b] Release Reset (System Ready / Unlocked) ---");
         rst_n = 1'b1;
         #10;
 
-        // ---------------------------------------------------------------------
-        // Case 2: Player 1 presses -> LED[0] stays latched + Buzzer ON
-        // ---------------------------------------------------------------------
-        $display("--- [Case 2] Player 1 presses (btn_n=1110) -> Expect led=0001, buzzer=1 ---");
-        btn_n = 4'b1110; // Player 1 presses
+        // 2. ผู้เล่น 1 กด -> ไฟ LED[0] ต้องติดค้าง + Buzzer ดัง แม้จะปล่อยปุ่มแล้ว
+        btn_n = 4'b1110;
+        #10;
+        btn_n = 4'b1111;
         #10;
 
-        $display("--- [Case 2b] Player 1 releases (btn_n=1111) -> Expect led=0001 latched, buzzer=1 ---");
-        btn_n = 4'b1111; // Player 1 releases; LED[0] must remain latched
+        // 3. ผู้เล่น 2 และ 3 ลองกดแทรก (ทีละคน และกดพร้อมกัน) -> ต้องล็อกค้างที่ผู้เล่น 1
+        btn_n = 4'b1101;
+        #10;
+        btn_n = 4'b1011;
+        #10;
+        btn_n = 4'b1001;
+        #10;
+        btn_n = 4'b1111;
         #10;
 
-        // ---------------------------------------------------------------------
-        // Case 3: Players 2 and 3 press to interrupt -> Must stay locked on P1
-        // ---------------------------------------------------------------------
-        $display("--- [Case 3a] Player 2 interrupts (btn_n=1101) -> Must stay locked at led=0001 ---");
-        btn_n = 4'b1101; // Player 2 presses
-        #10;
-
-        $display("--- [Case 3b] Player 3 interrupts (btn_n=1011) -> Must stay locked at led=0001 ---");
-        btn_n = 4'b1011; // Player 3 presses
-        #10;
-
-        $display("--- [Case 3c] Players 2 & 3 press together (btn_n=1001) -> Must stay locked at led=0001 ---");
-        btn_n = 4'b1001; // Players 2 and 3 press simultaneously
-        #10;
-
-        $display("--- [Case 3d] Release buttons (btn_n=1111) -> Must stay locked at led=0001 ---");
-        btn_n = 4'b1111; // Release all buttons
-        #10;
-
-        // ---------------------------------------------------------------------
-        // Case 4: Press Reset -> LEDs OFF + Buzzer silent
-        // ---------------------------------------------------------------------
-        $display("--- [Case 4] Host presses Reset (rst_n=0) -> Expect led=0000, buzzer=0 ---");
+        // 4. กด Reset -> ไฟดับหมด + Buzzer เงียบ
         rst_n = 1'b0;
         #10;
-
-        $display("--- [Case 4b] Host releases Reset (rst_n=1) -> System Ready for Round 2 ---");
         rst_n = 1'b1;
         #10;
 
-        // ---------------------------------------------------------------------
-        // Case 5: Player 3 presses -> LED[2] latched + Buzzer ON; P4 interrupts -> locked
-        // ---------------------------------------------------------------------
-        $display("--- [Case 5a] Player 3 presses (btn_n=1011) -> Expect led=0100, buzzer=1 ---");
-        btn_n = 4'b1011; // Player 3 presses
+        // 5. รอบใหม่: ผู้เล่น 3 กด -> LED[2] ติดค้าง จากนั้นผู้เล่น 4 กดแทรกต้องถูกล็อก
+        btn_n = 4'b1011;
+        #10;
+        btn_n = 4'b1111;
+        #10;
+        btn_n = 4'b0111;
+        #10;
+        btn_n = 4'b1111;
         #10;
 
-        $display("--- [Case 5b] Player 3 releases (btn_n=1111) -> Expect led=0100 latched, buzzer=1 ---");
-        btn_n = 4'b1111; // Player 3 releases
-        #10;
-
-        $display("--- [Case 5c] Player 4 interrupts (btn_n=0111) -> Must stay locked at led=0100 ---");
-        btn_n = 4'b0111; // Player 4 presses to interrupt
-        #10;
-
-        $display("--- [Case 5d] Player 4 releases (btn_n=1111) -> Must stay locked at led=0100 ---");
-        btn_n = 4'b1111; // Player 4 releases
-        #10;
-
-        // ---------------------------------------------------------------------
-        // Case 6: Final Reset to end simulation
-        // ---------------------------------------------------------------------
-        $display("--- [Case 6] Final Reset (rst_n=0) -> Expect led=0000, buzzer=0 ---");
+        // 6. กด Reset ล้างค่าหลังจบรอบที่ 2
         rst_n = 1'b0;
         #10;
-
-        $display("--- [Case 6b] Release Reset (rst_n=1) & Finish Simulation ---");
         rst_n = 1'b1;
         #10;
 
-        $display("======================================================================");
-        $display("  Simulation Completed Successfully at Time = %0t ns", $time);
-        $display("======================================================================");
+        // 7. ผู้เล่น 2 กดก่อน -> LED[1] ติดค้าง จากนั้นผู้เล่น 1 กดแทรกต้องถูกล็อก
+        btn_n = 4'b1101;
+        #10;
+        btn_n = 4'b1111;
+        #10;
+        btn_n = 4'b1110;
+        #10;
+        btn_n = 4'b1111;
+        #10;
+        rst_n = 1'b0;
+        #10;
+        rst_n = 1'b1;
+        #10;
+
+        // 8. ผู้เล่น 4 กดก่อน -> LED[3] ติดค้าง จากนั้นผู้เล่น 3 กดแทรกต้องถูกล็อก
+        btn_n = 4'b0111;
+        #10;
+        btn_n = 4'b1111;
+        #10;
+        btn_n = 4'b1011;
+        #10;
+        btn_n = 4'b1111;
+        #10;
+        rst_n = 1'b0;
+        #10;
+        rst_n = 1'b1;
+        #10;
+
         $finish;
     end
 endmodule
